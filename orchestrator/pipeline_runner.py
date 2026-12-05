@@ -240,5 +240,18 @@ def run_full_pipeline(video, config, state_manager):
     return {"success": True, "updates": {"full_pipeline_completed": True}}
 
 
+def run_full_pipeline_cli(args, config, state_manager):
+    """CLI wrapper for run_full_pipeline."""
+    video = state_manager.get_video(args.video_id)
+    if not video:
+        print(f"Video {args.video_id} not found")
+        sys.exit(1)
+    result = run_full_pipeline(video, config, state_manager)
+    if not result.get("success", False):
+        print(f"Full pipeline failed: {result.get('error', 'Unknown error')}")
+        sys.exit(1)
+    print("Full pipeline completed successfully")
+
+
 if __name__ == "__main__":
     main()
