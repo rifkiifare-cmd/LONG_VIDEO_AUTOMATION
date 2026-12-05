@@ -299,35 +299,63 @@ def main():
         print(f"  {t['topic']} ({t.get('year', '?')}) - score: {t['score']:.3f}")
 
 
+def build_research_context(research: dict) -> str:
+    """Build structured research context for LLM prompt."""
+    parts = [
+        f"TOPIC: {research.get('topic', 'Unknown')}",
+        f"YEAR: {research.get('year', 'Unknown')}",
+        f"SOURCE: {research.get('source', 'Unknown')}",
+        "",
+        "RAW TEXT:",
+        research.get("raw_text", research.get("description", "No description available")),
+        "",
+    ]
+
+    if research.get("wikipedia_pages"):
+        parts.append("WIKIPEDIA PAGES:")
+        for page in research["wikipedia_pages"][:10]:
+            parts.append(f"  - {page}")
+        parts.append("")
+
+    if research.get("entities"):
+        parts.append("KEY ENTITIES (Wikidata):")
+        for entity in research["entities"][:20]:
+            parts.append(f"  - {entity.get('label', '')} ({entity.get('id', '')}): {entity.get('description', '')}")
+        parts.append("")
+
+    if research.get("visual_assets"):
+        parts.append("AVAILABLE VISUAL ASSETS:")
+        for asset in research["visual_assets"][:15]:
+            parts.append(f"  - {asset.get('title', '')}: {asset.get('url', '')} ({asset.get('source', '')})")
+        parts.append("")
+
+    if research.get("citations"):
+        parts.append("CITATIONS:")
+        for cite in research["citations"][:10]:
+            parts.append(f"  - {cite}")
+        parts.append("")
+
+    if research.get("wikipedia_content"):
+        parts.append("WIKIPEDIA CONTENT:")
+        parts.append(research["wikipedia_content"][:3000])
+        parts.append("")
+
+    if research.get("timeline"):
+        parts.append("TIMELINE:")
+        for event in research["timeline"][:20]:
+            parts.append(f"  - {event.get('date', '')}: {event.get('event', '')}")
+        parts.append("")
+
+    if research.get("key_facts"):
+        parts.append("KEY FACTS:")
+        for fact in research["key_facts"][:15]:
+            parts.append(f"  - {fact}")
+        parts.append("")
+
+    return "\n".join(parts)
+
+
 def research_topic(video, config, state_manager):
-    """Deep research on selected topic for documentary script.
-    Uses the same sources as topic discovery but goes deeper on the specific topic.
-    """
-    video_id = video.video_id
-    topic = video.topic
-    research = video.research_package or {}
-
-    print(f"Researching topic: {topic}")
-
-    # Get user agent
-    user_agent = os.environ.get("WIKIPEDIA_USER_AGENT", "LONG_VIDEO_AUTOMATION/1.0")
-    gemini_key = os.environ.get("GEMINI_API_KEY")
-
-    # Build research context from existing data
-    research_context = build_research_context(research)
-
-    # If we don't have enough detail, do additional research
-    if not research.get("entities") or not research.get("visual_assets"):
-        # Do additional deep research
-        additional_research = asyncio.run(do_deep_research(topic, user_agent, gemini_key))
-        research.update(additional_research)
-
-    # Store enhanced research
-    state_manager.update_video(video_id, research_package=research)
-    return {"success": True, "updates": {"research_package": research}}
-
-
-async def do_deep_research(topic: str, user_agent: str, gemini_api_key: str | None) -> dict:
     """Do deep research on a specific topic using multiple sources."""
     from datetime import datetime, timezone
 
