@@ -114,7 +114,7 @@ jobs:
           # Find first video that is not in a terminal state
           for v in videos:
               state = v.get('state')
-              if state in ['discovered', 'research_complete', 'script_complete', 'assets_complete', 'render_complete', 'validation_passed']:
+              if state in ['discovered', 'researching', 'research_complete', 'scripting', 'script_complete', 'generating_assets', 'assets_complete', 'rendering', 'render_complete', 'validating', 'validation_passed', 'uploading']:
                   print(f'video_id={v[\"video_id\"]}')
                   print(f'state={state}')
                   exit(0)
