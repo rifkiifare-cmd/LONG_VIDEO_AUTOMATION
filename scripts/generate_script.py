@@ -312,10 +312,6 @@ Return ONLY the JSON object, no markdown formatting."""
 
     return result
 
-    except Exception as e:
-        print(f"Groq API error: {e}", file=sys.stderr)
-        return None
-
 
 def validate_script(script: dict, config) -> dict:
     """Validate generated script meets requirements."""
