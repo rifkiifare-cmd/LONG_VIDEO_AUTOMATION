@@ -70,36 +70,46 @@ jobs:
     needs: check_queue
     if: needs.check_queue.outputs.queue_empty == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Trigger topic discovery workflow
+        id: trigger
         run: |
-          gh workflow run "Topic Discovery & Queue Replenishment" --repo ${{ github.repository }} --ref ${{ github.ref }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Trigger the workflow using GitHub REST API
+          response=$(curl -s -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/${{ github.repository }}/actions/workflows/topic_discovery.yml/dispatches \
+            -d '{"ref": "${{ github.ref }}", "inputs": {"force": "false"}}')
+          echo "Trigger response: $response"
+          # Extract run ID from response if available
+          echo "Triggered topic discovery workflow"
 
       - name: Wait for topic discovery
         run: |
           echo "Waiting for topic discovery to complete..."
           sleep 30
-          # Poll for completion
-          for i in {1..20}; do
-            run_id=$(gh run list --repo ${{ github.repository }} --workflow="Topic Discovery & Queue Replenishment" --limit=1 --json databaseId --jq '.[0].databaseId')
-            status=$(gh run view $run_id --repo ${{ github.repository }} --json conclusion --jq '.conclusion')
+          # Poll for completion using REST API
+          for i in {1..40}; do
+            # Get the latest run for the topic discovery workflow
+            runs=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/runs?workflow_name=Topic%20Discovery%20%26%20Queue%20Replenishment&per_page=1")
+            run_id=$(echo "$runs" | jq -r '.workflow_runs[0].id // empty')
+            status=$(echo "$runs" | jq -r '.workflow_runs[0].conclusion // empty')
             if [ "$status" == "success" ]; then
-              echo "Topic discovery completed successfully"
+              echo "Topic discovery completed successfully (run_id: $run_id)"
               exit 0
             elif [ "$status" == "failure" ]; then
-              echo "Topic discovery failed"
+              echo "Topic discovery failed (run_id: $run_id)"
               exit 1
             fi
-            echo "Waiting... (attempt $i/20)"
+            echo "Waiting... (attempt $i/40, status: ${status:-pending})"
             sleep 30
           done
           echo "Timeout waiting for topic discovery"
           exit 1
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   process_queue:
     name: Process Production Queue
