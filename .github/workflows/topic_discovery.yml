@@ -24,6 +24,9 @@ jobs:
     name: Discover & Score Topics
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      topics_found: ${{ steps.discover.outputs.topics_found }}
+      discovered_file: ${{ steps.discover.outputs.discovered_file }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -60,6 +63,19 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           WIKIPEDIA_USER_AGENT: "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/${{ github.repository }})"
+
+      - name: Set topics_found output
+        id: set_output
+        run: |
+          python -c "
+          import json
+          with open('discovered_topics.json') as f:
+              data = json.load(f)
+          topics = data.get('topics', [])
+          found = 'true' if len(topics) > 0 else 'false'
+          print(f'topics_found={found}')
+          print(f'discovered_file=discovered_topics.json')
+          " >> $GITHUB_OUTPUT
 
       - name: Upload discovered topics artifact
         uses: actions/upload-artifact@v4
@@ -110,7 +126,7 @@ jobs:
         run: |
           python -m orchestrator.queue_manager \
             --state-path ${{ env.STATE_PATH }} \
-            --discovered-file discovered_topics.json \
+            --discovered-file ${{ needs.discover_topics.outputs.discovered_file }} \
             --action replenish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -123,9 +139,22 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: replenish production queue [skip ci]"
           git push
 
+  trigger_production:
+    name: Trigger Production Pipeline
+    needs: replenish_queue
+    if: needs.replenish_queue.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger production pipeline
+        run: |
+          gh workflow run "Video Production Pipeline" --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   notify:
     name: Notify on Queue Status
-    needs: replenish_queue
+    needs: [replenish_queue, trigger_production]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()

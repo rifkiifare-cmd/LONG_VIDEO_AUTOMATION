@@ -24,8 +24,86 @@ env:
   STATE_PATH: "state/production_queue.json"
 
 jobs:
+  check_queue:
+    name: Check Queue & Trigger Discovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      queue_empty: ${{ steps.check.outputs.queue_empty }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r orchestrator/requirements.txt
+
+      - name: Check queue status
+        id: check
+        run: |
+          python -c "
+          import json
+          with open('${{ env.STATE_PATH }}') as f:
+              data = json.load(f)
+          videos = data.get('videos', [])
+          # Count videos in DISCOVERED or RESEARCHING or later states
+          active = [v for v in videos if v.get('state') in [
+              'discovered', 'researching', 'research_complete', 'scripting',
+              'script_complete', 'generating_assets', 'assets_complete',
+              'rendering', 'render_complete', 'validating', 'validation_passed',
+              'uploading', 'upload_complete', 'scheduled', 'published'
+          ]]
+          queue_empty = len(active) == 0
+          print(f'queue_empty={str(queue_empty).lower()}')
+          print(f'active_videos={len(active)}')
+          " >> $GITHUB_OUTPUT
+
+  trigger_discovery:
+    name: Trigger Topic Discovery
+    needs: check_queue
+    if: needs.check_queue.outputs.queue_empty == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger topic discovery workflow
+        run: |
+          gh workflow run "Topic Discovery & Queue Replenishment" --repo ${{ github.repository }} --ref ${{ github.ref }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Wait for topic discovery
+        run: |
+          echo "Waiting for topic discovery to complete..."
+          sleep 30
+          # Poll for completion
+          for i in {1..20}; do
+            run_id=$(gh run list --repo ${{ github.repository }} --workflow="Topic Discovery & Queue Replenishment" --limit=1 --json databaseId --jq '.[0].databaseId')
+            status=$(gh run view $run_id --repo ${{ github.repository }} --json conclusion --jq '.conclusion')
+            if [ "$status" == "success" ]; then
+              echo "Topic discovery completed successfully"
+              exit 0
+            elif [ "$status" == "failure" ]; then
+              echo "Topic discovery failed"
+              exit 1
+            fi
+            echo "Waiting... (attempt $i/20)"
+            sleep 30
+          done
+          echo "Timeout waiting for topic discovery"
+          exit 1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   process_queue:
     name: Process Production Queue
+    needs: [check_queue, trigger_discovery]
     runs-on: ubuntu-latest
     timeout-minutes: 360  # 6 hours max (GitHub Actions limit)
     strategy:
@@ -106,11 +184,53 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: update production state (${{ matrix.phase }}) [skip ci]"
           git push
 
+  verify_upload:
+    name: Verify Upload & Log Video URL
+    needs: process_queue
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r orchestrator/requirements.txt
+
+      - name: Verify uploaded videos
+        run: |
+          python -c "
+          import json
+          with open('${{ env.STATE_PATH }}') as f:
+              data = json.load(f)
+          videos = data.get('videos', [])
+          uploaded = [v for v in videos if v.get('youtube_video_id')]
+          if uploaded:
+              for v in uploaded:
+                  vid = v.get('youtube_video_id')
+                  title = v.get('title', 'Unknown')
+                  url = f'https://www.youtube.com/watch?v={vid}'
+                  print(f'✅ Video uploaded: {title}')
+                  print(f'   YouTube ID: {vid}')
+                  print(f'   URL: {url}')
+                  print(f'   Channel: Check YouTube Studio')
+          else:
+              print('No videos uploaded yet')
+          "
+
   notify_failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: process_queue
+    needs: [process_queue, verify_upload]
     if: failure()
     steps:
       - name: Checkout repository

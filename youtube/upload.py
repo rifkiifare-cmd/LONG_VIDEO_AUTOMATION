@@ -86,6 +86,7 @@ class YouTubeUploader:
     ) -> dict:
         """
         Upload video to YouTube with optional scheduling.
+        If publish_at is None, uploads as unlisted immediately.
         Returns dict with success status and video ID or error.
         """
         if not self.youtube:
@@ -106,7 +107,6 @@ class YouTubeUploader:
                 "defaultAudioLanguage": "en",
             },
             "status": {
-                "privacyStatus": self.config.get("youtube", {}).get("privacy_status", "private"),
                 "selfDeclaredMadeForKids": False,
             },
             "recordingDetails": {
@@ -114,9 +114,9 @@ class YouTubeUploader:
             }
         }
 
-        # Handle scheduling
+        # Handle scheduling vs unlisted upload
         if publish_at:
-            # Ensure UTC
+            # Scheduled upload - must be private initially
             if publish_at.tzinfo is None:
                 publish_at = publish_at.replace(tzinfo=timezone.utc)
             elif publish_at.tzinfo != timezone.utc:
@@ -125,12 +125,20 @@ class YouTubeUploader:
             body["status"]["publishAt"] = publish_at.isoformat().replace("+00:00", "Z")
             body["status"]["privacyStatus"] = "private"  # Required for scheduled videos
             print(f"Scheduling video for: {publish_at.isoformat()} UTC")
+        else:
+            # Immediate unlisted upload for verification
+            body["status"]["privacyStatus"] = "unlisted"
+            print("Uploading as unlisted for verification")
 
         # Unverified app warning
         if self.config.get("youtube", {}).get("oauth", {}).get("handle_unverified_warning", True):
-            print("WARNING: Unverified OAuth app - video will remain private. "
-                  "Schedule via publishAt may not make video public automatically. "
-                  "Manual review in YouTube Studio may be required.")
+            if publish_at:
+                print("WARNING: Unverified OAuth app - video will remain private. "
+                      "Schedule via publishAt may not make video public automatically. "
+                      "Manual review in YouTube Studio may be required.")
+            else:
+                print("NOTE: Unverified OAuth app - video uploaded as unlisted. "
+                      "May need manual review in YouTube Studio to go public.")
 
         # Resumable upload
         media = MediaFileUpload(
@@ -278,19 +286,18 @@ class YouTubeUploader:
 
 def upload_video(video, config, state_manager):
     """Pipeline handler for upload phase.
-    Expects video files to be already downloaded locally (from Modal volume by workflow).
+    Uploads video as unlisted for verification, then can be scheduled manually.
     """
     video_id = video.video_id
     script = video.script or {}
     render_output = video.render_output or {}
 
-    # Video files should be downloaded to local paths by GitHub Actions workflow
-    # from Modal volume before this step runs
+    # Video files should be in local paths
     video_path = Path(render_output.get("local_path", f"/tmp/{video_id}.mp4"))
     thumbnail_path = Path(render_output.get("thumbnail_path", f"/tmp/{video_id}.jpg"))
 
     if not video_path.exists():
-        return {"success": False, "error": f"Video file not found: {video_path}. Ensure workflow downloaded from Modal volume."}
+        return {"success": False, "error": f"Video file not found: {video_path}"}
 
     # Prepare metadata
     metadata = {
@@ -300,56 +307,21 @@ def upload_video(video, config, state_manager):
         "category_id": config.get("youtube", {}).get("category_id", "27"),
     }
 
-    # Calculate publish time (Istanbul timezone)
-    from zoneinfo import ZoneInfo
-    istanbul = ZoneInfo("Europe/Istanbul")
-
-    # Get next scheduled slot
-    publishing_config = config.get("publishing", {})
-    schedule = publishing_config.get("schedule", [])
-    advance_hours = publishing_config.get("upload_advance_hours", 3)
-
-    # Find next publish slot
-    now_ist = datetime.now(istanbul)
-    next_publish = None
-    for sched in schedule:
-        day_idx = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].index(sched["day"])
-        days_ahead = (day_idx - now_ist.weekday()) % 7
-        if days_ahead == 0:
-            # Today - check if time has passed
-            sched_time = datetime.strptime(sched["time"], "%H:%M").time()
-            if now_ist.time() >= sched_time:
-                days_ahead = 7
-        publish_date = (now_ist + timedelta(days=days_ahead)).date()
-        publish_dt = datetime.combine(publish_date, datetime.strptime(sched["time"], "%H:%M").time())
-        publish_dt = publish_dt.replace(tzinfo=istanbul)
-        if next_publish is None or publish_dt < next_publish:
-            next_publish = publish_dt
-
-    if next_publish:
-        upload_at = next_publish - timedelta(hours=advance_hours)
-        # Convert to UTC for API
-        publish_at_utc = next_publish.astimezone(timezone.utc)
-    else:
-        publish_at_utc = None
-
-    # Upload
+    # Upload as unlisted for verification (not scheduled)
     uploader = YouTubeUploader(config)
     result = uploader.upload_video(
         video_path=video_path,
         metadata=metadata,
         thumbnail_path=thumbnail_path if thumbnail_path.exists() else None,
-        publish_at=publish_at_utc,
+        publish_at=None,  # Upload as unlisted immediately
     )
 
     if result.get("success"):
         updates = {
             "youtube_video_id": result["video_id"],
-            "scheduled_publish_at": result.get("scheduled_at"),
+            "scheduled_publish_at": None,  # Not scheduled, uploaded as unlisted
             "upload_result": result,
         }
-        if publish_at_utc:
-            updates["scheduled_publish_at"] = publish_at_utc.isoformat()
         return {"success": True, "updates": updates}
     else:
         return {"success": False, "error": result.get("error", "Unknown upload error")}
