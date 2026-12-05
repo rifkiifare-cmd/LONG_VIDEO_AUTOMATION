@@ -30,7 +30,7 @@ PHASE_HANDLERS = {
     "research": "research.research_topic",
     "script": "scripts.generate_script",
     "assets": "assets.generate_assets",
-    "render": "render.render_on_github_actions",
+    "render": "render.render_on_github_actions.render_video_github_actions",
     "validate": "render.validate_video",
     "upload": "youtube.upload_video",
     "full_pipeline": "orchestrator.pipeline_runner.run_full_pipeline",
