@@ -407,11 +407,11 @@ async def do_deep_research(topic: str, user_agent: str, gemini_api_key: str | No
         additional["wikipedia_url"] = page.fullurl
 
     # Use Wikidata for structured data
-    if gemini_key:
+    if gemini_api_key:
         try:
             from google import genai
             from google.genai import types
-            client = genai.Client(api_key=gemini_key)
+            client = genai.Client(api_key=gemini_api_key)
             prompt = f"""Provide key historical facts about: {topic}
 Include: key dates, people, locations, events, significance.
 Format as JSON with fields: entities (list of {{label, description, type}}), timeline (list of {{date, event}}), key_facts (list of strings)."""
