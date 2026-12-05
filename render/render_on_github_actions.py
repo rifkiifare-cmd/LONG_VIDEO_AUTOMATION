@@ -397,10 +397,9 @@ def create_ken_burns_moviepy(img_path: Path, duration: float, width: int, height
 
 
 def create_text_quote_clip(scene: dict, duration: float, width: int, height: int, config: dict):
-    """Create text quote clip with typewriter effect."""
+    """Create text quote clip - simplified to avoid TextClip issues."""
     text = scene.get("narration", "")[:200]
     bg_color = _c(config, "visual_style.colors.neutral", "#F5F0E8")
-    fg_color = _c(config, "visual_style.colors.dark", "#3D3D3D")
 
     def hex_to_rgb(hex_color: str):
         """Convert hex color to RGB tuple."""
@@ -409,20 +408,13 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
 
     bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
 
-    # Use a font that's available on the system
-    import os
-    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    if not os.path.exists(font_path):
-        font_path = None  # Use default
-
-    # TextClip expects hex string for color parameter, not RGB tuple
+    # Add text as simple overlay using TextClip with minimal settings
     txt = TextClip(
         text=text,
-        font_size=60,
-        color=fg_color,  # Pass hex string directly
-        font=font_path,
-        method="caption",
-        size=(width * 0.8, None),
+        font_size=48,
+        color='white',
+        font=None,  # Use default
+        method="label",  # Simpler method
     ).with_duration(duration).with_position("center")
 
     return CompositeVideoClip([bg, txt])
