@@ -188,9 +188,10 @@ async def discover_topics(
     sources: list[str],
     gemini_api_key: str | None,
     existing_topics: set[str],
+    user_agent: str = "LONG_VIDEO_AUTOMATION/1.0",
 ) -> list[dict]:
     source_map = {
-        "wikipedia_on_this_day": WikipediaOnThisDay,
+        "wikipedia_on_this_day": lambda: WikipediaOnThisDay(user_agent),
         "wikidata": WikidataSource,
         "library_of_congress": LibraryOfCongressSource,
         "wikimedia_commons": WikimediaCommonsSource,
@@ -272,12 +273,14 @@ def main():
         return
 
     gemini_key = os.environ.get("GEMINI_API_KEY")
+    user_agent = os.environ.get("WIKIPEDIA_USER_AGENT", "LONG_VIDEO_AUTOMATION/1.0")
     candidates = asyncio.run(discover_topics(
         min_years_ago=args.min_years_ago,
         max_age_days=args.max_age_days,
         sources=args.sources,
         gemini_api_key=gemini_key,
         existing_topics=existing_topics,
+        user_agent=user_agent,
     ))
 
     top_topics = candidates[:args.top_n]
