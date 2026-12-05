@@ -138,7 +138,7 @@ jobs:
       - name: Install render dependencies
         if: steps.select_video.outputs.video_id != ''
         run: |
-          pip install manim edge-tts pysubs2 pillow requests tqdm
+          pip install manim edge-tts pysubs2 pillow requests tqdm moviepy imageio-ffmpeg
 
       - name: Install youtube dependencies
         if: steps.select_video.outputs.video_id != ''
