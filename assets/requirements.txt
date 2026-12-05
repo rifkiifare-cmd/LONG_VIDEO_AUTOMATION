@@ -1,0 +1,6 @@
+# Asset generation dependencies
+edge-tts>=6.1.0
+pysubs2>=1.9.0
+pillow>=10.0.0
+requests>=2.32.0
+tqdm>=4.66.0

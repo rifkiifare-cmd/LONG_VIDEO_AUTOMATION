@@ -1,0 +1,132 @@
+name: Video Production Pipeline
+
+on:
+  schedule:
+    # Run every 4 hours to process queue
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "Specific video ID to process (optional)"
+        type: string
+        required: false
+      phase:
+        description: "Force specific phase (optional)"
+        type: string
+        required: false
+
+permissions:
+  contents: write  # Need to commit state updates
+  actions: read
+
+env:
+  PYTHON_VERSION: "3.11"
+  STATE_PATH: "state/production_queue.json"
+
+jobs:
+  process_queue:
+    name: Process Production Queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 360  # 6 hours max (GitHub Actions limit)
+    strategy:
+      fail-fast: false
+      matrix:
+        phase:
+          - research
+          - script
+          - assets
+          - render
+          - validate
+          - upload
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install system dependencies (for render phase)
+        if: matrix.phase == 'render'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libcairo2-dev libpango1.0-dev pkg-config \
+            ffmpeg \
+            python3-dev \
+            libgif-dev libjpeg-dev libpng-dev
+
+      - name: Install shared dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r orchestrator/requirements.txt
+          # Render phase needs additional deps
+          if [ "${{ matrix.phase }}" = "render" ]; then
+            pip install manim edge-tts pysubs2 pillow requests tqdm
+          fi
+          # Upload phase needs youtube deps
+          if [ "${{ matrix.phase }}" = "upload" ]; then
+            pip install -r youtube/requirements.txt
+          fi
+
+      - name: Load configuration
+        run: |
+          python -c "
+          from orchestrator.config_loader import get_config
+          cfg = get_config()
+          print(f'Video target: {cfg.video.target_duration_seconds}s, {cfg.video.target_word_count} words')
+          print(f'YouTube quota/video: {cfg.youtube.quota_per_video}')
+          print(f'Daily quota limit: {cfg.youtube.daily_quota_limit}')
+          "
+
+      - name: Process phase - ${{ matrix.phase }}
+        id: process
+        run: |
+          python -m orchestrator.pipeline_runner \
+            --state-path ${{ env.STATE_PATH }} \
+            --phase ${{ matrix.phase }} \
+            ${{ github.event.inputs.video_id && format('--video-id {0}', github.event.inputs.video_id) || '' }} \
+            ${{ github.event.inputs.phase && format('--force-phase {0}', github.event.inputs.phase) || '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+
+      - name: Commit state updates
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ${{ env.STATE_PATH }}
+          git diff --staged --quiet || git commit -m "chore: update production state (${{ matrix.phase }}) [skip ci]"
+          git push
+
+  notify_failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: process_queue
+    if: failure()
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate failure report
+        run: |
+          python -m orchestrator.failure_report \
+            --state-path ${{ env.STATE_PATH }} \
+            --output failure_report.md
+
+      - name: Send alert
+        if: env.ALERT_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H "Content-Type: application/json" \
+            -d @"failure_report.md" \
+            "${{ secrets.ALERT_WEBHOOK_URL }}"
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}

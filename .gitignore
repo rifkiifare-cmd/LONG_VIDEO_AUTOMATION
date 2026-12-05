@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+/tmp/
+/var/tmp/
+
+# Video and asset files (large, stored in R2/Modal volumes)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.mp3
+*.wav
+*.ogg
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.srt
+*.ass
+
+# Local asset caches (synced to R2)
+assets/music/
+assets/sfx/
+*.cache/
+
+# State files (production queue is tracked, but local lock files aren't)
+*.lock
+
+# Logs
+*.log
+logs/
+
+# Modal
+.modal_environments/
+
+# Test outputs
+test_output/

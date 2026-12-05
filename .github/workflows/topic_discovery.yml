@@ -1,0 +1,156 @@
+name: Topic Discovery & Queue Replenishment
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC (09:00 Istanbul) to discover topics
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force topic discovery even if backlog is full"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PYTHON_VERSION: "3.11"
+  STATE_PATH: "state/production_queue.json"
+
+jobs:
+  discover_topics:
+    name: Discover & Score Topics
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r research/requirements.txt
+          pip install -r orchestrator/requirements.txt
+
+      - name: Load configuration
+        run: |
+          python -c "
+          from orchestrator.config_loader import get_config
+          cfg = get_config()
+          print(f'Topic sources: {cfg.topic_selection.sources}')
+          print(f'Min years ago: {cfg.topic_selection.min_years_ago}')
+          print(f'Backlog target: {cfg.publishing.backlog_target}')
+          "
+
+      - name: Run topic discovery
+        id: discover
+        run: |
+          python -m research.topic_selector \
+            --state-path ${{ env.STATE_PATH }} \
+            --output discovered_topics.json \
+            ${{ github.event.inputs.force && '--force' || '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WIKIPEDIA_USER_AGENT: "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/${{ github.repository }})"
+
+      - name: Upload discovered topics artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovered-topics
+          path: discovered_topics.json
+          retention-days: 7
+
+      - name: Log discovery summary
+        run: |
+          python -c "
+          import json
+          with open('discovered_topics.json') as f:
+              data = json.load(f)
+          print(f'Discovered {len(data.get(\"topics\", []))} candidate topics')
+          for t in data.get('topics', [])[:5]:
+              print(f'  - {t[\"topic\"]} (score: {t[\"score\"]:.2f})')
+          "
+
+  replenish_queue:
+    name: Replenish Production Queue
+    needs: discover_topics
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: needs.discover_topics.outputs.topics_found == 'true' || github.event.inputs.force == 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download discovered topics
+        uses: actions/download-artifact@v4
+        with:
+          name: discovered-topics
+          path: .
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r orchestrator/requirements.txt
+
+      - name: Add topics to production queue
+        run: |
+          python -m orchestrator.queue_manager \
+            --state-path ${{ env.STATE_PATH }} \
+            --discovered-file discovered_topics.json \
+            --action replenish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit updated state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ${{ env.STATE_PATH }}
+          git diff --staged --quiet || git commit -m "chore: replenish production queue [skip ci]"
+          git push
+
+  notify:
+    name: Notify on Queue Status
+    needs: replenish_queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Generate status report
+        run: |
+          python -m orchestrator.status_report \
+            --state-path ${{ env.STATE_PATH }} \
+            --output status_report.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Send notification
+        if: env.ALERT_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H "Content-Type: application/json" \
+            -d @"status_report.md" \
+            "${{ secrets.ALERT_WEBHOOK_URL }}"
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}

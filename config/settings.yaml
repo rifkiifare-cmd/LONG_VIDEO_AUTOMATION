@@ -1,0 +1,149 @@
+# LONG_VIDEO_AUTOMATION - Central Configuration
+# All secrets must be set via GitHub Environments (production)
+
+project:
+  name: "LONG_VIDEO_AUTOMATION"
+  channel_name: "History Uncovered"  # Update with your channel name
+  language: "en"
+  timezone: "Europe/Istanbul"
+
+# Video Production Targets
+video:
+  target_duration_seconds: 900  # 15 minutes
+  target_word_count: 2200
+  target_scenes: 75  # 60-90 transitions
+  resolution: "1920x1080"
+  fps: 30
+  codec: "libx264"
+  crf: 18
+  preset: "medium"
+  audio_codec: "aac"
+  audio_bitrate: "192k"
+  pixel_format: "yuv420p"
+
+# Publishing Schedule (Istanbul time)
+publishing:
+  schedule:
+    - day: "monday"
+      time: "20:00"
+    - day: "wednesday"
+      time: "20:00"
+    - day: "saturday"
+      time: "20:00"
+  backlog_target: 3
+  upload_advance_hours: 3  # Upload 3 hours before scheduled publish
+
+# Topic Selection
+topic_selection:
+  min_years_ago: 50
+  min_visual_assets: 10
+  max_topic_age_days: 365  # Don't pick topics too far in future
+  duplicate_threshold: 0.7  # Levenshtein similarity
+  sources:
+    - "wikipedia_on_this_day"
+    - "wikidata"
+    - "library_of_congress"
+    - "wikimedia_commons"
+
+# LLM Script Generation (Gemini Free Tier / Groq)
+llm:
+  provider: "gemini"  # or "groq"
+  model: "gemini-1.5-flash"  # Free tier: 15 RPM, 1M tokens/min
+  # model: "llama-3.1-70b-versatile"  # Groq free tier
+  temperature: 0.7
+  max_tokens: 4000
+  system_prompt_file: "config/prompts/script_generation.txt"
+
+# TTS Configuration (edge-tts primary)
+tts:
+  primary: "edge-tts"
+  voices:
+    - "en-US-AndrewNeural"      # Deep, authoritative documentary narrator
+    - "en-US-ChristopherNeural"  # Warm, engaging storyteller
+    - "en-US-GuyNeural"          # Alternative deep voice
+  fallback: "coqui-tts"
+  coqui_model: "tts_models/multilingual/multi-dataset/xtts_v2"
+  speaking_rate: 1.0
+  pause_between_sentences: 0.3
+  pause_between_paragraphs: 0.8
+
+# Asset Generation
+assets:
+  # No Stable Diffusion - use verified historical images from public domain sources
+  manim:
+    quality: "high"  # 1080p60
+    scene_types:
+      - "animated_map"
+      - "timeline"
+      - "data_chart"
+      - "relationship_diagram"
+      - "text_quote"
+  music:
+    source: "youtube_audio_library"
+    local_cache: "assets/music"
+    moods: ["somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"]
+    ducking_level: 0.15  # Music volume under narration
+  sfx:
+    source: "pixabay_freesound"
+    local_cache: "assets/sfx"
+    categories: ["page_turn", "quill_write", "horse_hooves", "cannon_fire", "crowd_murmur", "bell_toll", "clock_tick", "wind", "fire_crackle"]
+    volume: 0.3
+
+# YouTube API
+youtube:
+  api_version: "v3"
+  quota_per_video: 1600  # videos.insert = 1600 units (verified)
+  daily_quota_limit: 10000
+  max_uploads_per_day: 6  # 1600 * 6 = 9600 < 10000
+  privacy_status: "private"  # Required for publishAt scheduling
+  category_id: "27"  # Education
+  tags_max: 20
+  title_max: 100
+  description_max: 5000
+  oauth:
+    # Unverified app limitation: videos stay private, publishAt may not work
+    handle_unverified_warning: true
+
+# GitHub Actions
+github_actions:
+  runner: "ubuntu-latest"
+  job_timeout_hours: 6
+  artifact_retention_days: 30
+  cache_retention_days: 7
+
+# Monitoring
+monitoring:
+  dashboard_enabled: true
+  alert_webhook: "${{ secrets.ALERT_WEBHOOK_URL }}"
+  log_retention_days: 30
+  health_check_cron: "0 6 * * *"  # Daily 6 AM UTC
+
+# Storage (GitHub Actions workspace - no external storage)
+storage:
+  provider: "github_actions_workspace"
+  retention_days: 7  # Clean up after YouTube upload verification
+
+# Visual Style (Brand-neutral palette - swap for your brand)
+visual_style:
+  colors:
+    primary: "#1B2A4A"
+    primary_light: "#2D3B5E"
+    accent: "#C9A84C"
+    accent_light: "#E8D4A0"
+    neutral: "#F5F0E8"
+    dark: "#3D3D3D"
+    conflict: "#C0392B"
+    progress: "#27AE60"
+    culture: "#8E44AD"
+  fonts:
+    title: "Cinzel"
+    body: "Source Serif Pro"
+    labels: "IBM Plex Sans"
+  motion:
+    ken_burns_zoom: 0.15
+    ken_burns_duration: 10
+    transition_cross_dissolve: 1.5
+    transition_ink_wipe: 2.0
+    transition_map_route: 3.0
+    text_fade_in: 0.5
+    text_typewriter_per_char: 0.03

@@ -1,0 +1,7 @@
+# YouTube upload dependencies
+google-api-python-client>=2.117.0
+google-auth>=2.29.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+httplib2>=0.22.0
+tqdm>=4.66.0
