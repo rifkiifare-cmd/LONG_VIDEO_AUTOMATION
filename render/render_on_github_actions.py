@@ -214,12 +214,11 @@ def generate_manim_scenes(script: dict, work_dir: Path, config: dict) -> dict:
     script_path.write_text(manim_script)
 
     cmd = [
-        "python", "-m", "manim", str(script_path),
-        "--quality", "high",
-        "--format", "mp4",
+        "python", "-m", "manim", "render", str(script_path),
+        "-qh",  # high quality
         "--fps", "30",
         "--resolution", "1920,1080",
-        "--output_dir", str(manim_dir),
+        "--media_dir", str(manim_dir),
         "-v", "WARNING",
     ]
 
@@ -342,8 +341,14 @@ def create_scene_clip(scene: dict, assets: dict, config: dict, work_dir: Path, m
     elif visual_type == "text_quote":
         return create_text_quote_clip(scene, duration, width, height, config)
 
-    color = "#1B2A4A"
-    return ColorClip(size=(width, height), color=color, duration=duration)
+    def hex_to_rgb(hex_color: str):
+        """Convert hex color to RGB tuple."""
+        hex_color = hex_color.lstrip('#')
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+    color = _c(config, "visual_style.colors.primary", "#1B2A4A")
+    rgb_color = hex_to_rgb(color)
+    return ColorClip(size=(width, height), color=rgb_color, duration=duration)
 
 
 def create_ken_burns_clip(img_path: Path, duration: float, width: int, height: int, scene: dict):
