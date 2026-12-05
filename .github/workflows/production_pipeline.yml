@@ -10,13 +10,9 @@ on:
         description: "Specific video ID to process (optional)"
         type: string
         required: false
-      phase:
-        description: "Force specific phase (optional)"
-        type: string
-        required: false
 
 permissions:
-  contents: write  # Need to commit state updates
+  contents: write
   actions: read
 
 env:
@@ -24,15 +20,15 @@ env:
   STATE_PATH: "state/production_queue.json"
 
 jobs:
-  check_and_discover:
-    name: Check Queue & Discover Topics
+  process_pipeline:
+    name: Process Production Pipeline
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      queue_empty: ${{ steps.check.outputs.queue_empty }}
+    timeout-minutes: 360  # 6 hours max
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -40,14 +36,25 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: "pip"
 
-      - name: Install dependencies
+      - name: Install base dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r research/requirements.txt
           pip install -r orchestrator/requirements.txt
+          pip install -r research/requirements.txt
 
-      - name: Check queue status
-        id: check
+      - name: Load configuration
+        run: |
+          python -c "
+          from orchestrator.config_loader import get_config
+          cfg = get_config()
+          print(f'Video target: {cfg.video.target_duration_seconds}s, {cfg.video.target_word_count} words')
+          print(f'YouTube quota/video: {cfg.youtube.quota_per_video}')
+          print(f'Daily quota limit: {cfg.youtube.daily_quota_limit}')
+          "
+
+      # --- Step 1: Check queue and discover topics if needed ---
+      - name: Check queue & discover topics
+        id: check_queue
         run: |
           python -c "
           import json
@@ -66,7 +73,7 @@ jobs:
           " >> $GITHUB_OUTPUT
 
       - name: Discover topics (if queue empty)
-        if: steps.check.outputs.queue_empty == 'true'
+        if: steps.check_queue.outputs.queue_empty == 'true'
         run: |
           python -m research.topic_selector \
             --state-path ${{ env.STATE_PATH }} \
@@ -77,7 +84,7 @@ jobs:
           WIKIPEDIA_USER_AGENT: "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/${{ github.repository }})"
 
       - name: Replenish queue (if topics discovered)
-        if: steps.check.outputs.queue_empty == 'true'
+        if: steps.check_queue.outputs.queue_empty == 'true'
         run: |
           python -m orchestrator.queue_manager \
             --state-path ${{ env.STATE_PATH }} \
@@ -87,7 +94,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit updated state (if queue was replenished)
-        if: steps.check.outputs.queue_empty == 'true'
+        if: steps.check_queue.outputs.queue_empty == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -95,35 +102,62 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: replenish production queue [skip ci]"
           git push
 
-  process_queue:
-    name: Process Production Queue
-    needs: check_and_discover
-    runs-on: ubuntu-latest
-    timeout-minutes: 360  # 6 hours max (GitHub Actions limit)
-    strategy:
-      fail-fast: false
-      matrix:
-        phase:
-          - research
-          - script
-          - assets
-          - render
-          - validate
-          - upload
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      # --- Step 2: Process each phase sequentially for ONE video ---
+      - name: Select next video to process
+        id: select_video
+        run: |
+          python -c "
+          import json
+          with open('${{ env.STATE_PATH }}') as f:
+              data = json.load(f)
+          videos = data.get('videos', [])
+          # Find first video in DISCOVERED state (or next ready state)
+          ready_states = ['discovered', 'research_complete', 'script_complete', 'assets_complete', 'render_complete', 'validation_passed']
+          for state in ready_states:
+              candidates = [v for v in data.get('videos', []) if v.get('state') == state]
+              if candidates:
+                  # Pick highest priority
+                  video = max(candidates, key=lambda v: v.get('priority', 0))
+                  print(f'video_id={video[\"video_id\"]}')
+                  print(f'state={state}')
+                  exit(0)
+          print('video_id=')
+          print(f'state=')
+          " >> $GITHUB_OUTPUT
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: "pip"
+      # --- Process phases sequentially for the selected video ---
+      - name: Process phase - research
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'discovered'
+        run: |
+          python -m orchestrator.pipeline_runner \
+            --state-path ${{ env.STATE_PATH }} \
+            --phase research \
+            --video-id ${{ steps.select_video.outputs.video_id }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
-      - name: Install system dependencies (for render phase)
-        if: matrix.phase == 'render'
+      - name: Process phase - script
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'research_complete'
+        run: |
+          python -m orchestrator.pipeline_runner \
+            --state-path ${{ env.STATE_PATH }} \
+            --phase script \
+            --video-id ${{ steps.select_video.outputs.video_id }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Process phase - assets
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'script_complete'
+        run: |
+          python -m orchestrator.pipeline_runner \
+            --state-path ${{ env.STATE_PATH }} \
+            --phase assets \
+            --video-id ${{ steps.select_video.outputs.video_id }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Install system dependencies (for render)
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'assets_complete'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -132,57 +166,64 @@ jobs:
             python3-dev \
             libgif-dev libjpeg-dev libpng-dev
 
-      - name: Install shared dependencies
+      - name: Install render dependencies
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'assets_complete'
         run: |
-          python -m pip install --upgrade pip
-          pip install -r orchestrator/requirements.txt
-          # Render phase needs additional deps
-          if [ "${{ matrix.phase }}" = "render" ]; then
-            pip install manim edge-tts pysubs2 pillow requests tqdm
-          fi
-          # Upload phase needs youtube deps
-          if [ "${{ matrix.phase }}" = "upload" ]; then
-            pip install -r youtube/requirements.txt
-          fi
+          pip install manim edge-tts pysubs2 pillow requests tqdm
 
-      - name: Load configuration
-        run: |
-          python -c "
-          from orchestrator.config_loader import get_config
-          cfg = get_config()
-          print(f'Video target: {cfg.video.target_duration_seconds}s, {cfg.video.target_word_count} words')
-          print(f'YouTube quota/video: {cfg.youtube.quota_per_video}')
-          print(f'Daily quota limit: {cfg.youtube.daily_quota_limit}')
-          "
-
-      - name: Process phase - ${{ matrix.phase }}
-        id: process
+      - name: Process phase - render
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'assets_complete'
         run: |
           python -m orchestrator.pipeline_runner \
             --state-path ${{ env.STATE_PATH }} \
-            --phase ${{ matrix.phase }} \
-            ${{ github.event.inputs.video_id && format('--video-id {0}', github.event.inputs.video_id) || '' }} \
-            ${{ github.event.inputs.phase && format('--force-phase {0}', github.event.inputs.phase) || '' }}
+            --phase render \
+            --video-id ${{ steps.select_video.outputs.video_id }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Process phase - validate
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'render_complete'
+        run: |
+          python -m orchestrator.pipeline_runner \
+            --state-path ${{ env.STATE_PATH }} \
+            --phase validate \
+            --video-id ${{ steps.select_video.outputs.video_id }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Install youtube dependencies
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'validation_passed'
+        run: |
+          pip install -r youtube/requirements.txt
+
+      - name: Process phase - upload
+        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'validation_passed'
+        run: |
+          python -m orchestrator.pipeline_runner \
+            --state-path ${{ env.STATE_PATH }} \
+            --phase upload \
+            --video-id ${{ steps.select_video.outputs.video_id }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
 
-      - name: Commit state updates
+      # --- Final commit ---
+      - name: Commit final state
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ${{ env.STATE_PATH }}
-          git diff --staged --quiet || git commit -m "chore: update production state (${{ matrix.phase }}) [skip ci]"
+          git diff --staged --quiet || git commit -m "chore: update production state [skip ci]"
           git push
 
-  verify_upload:
-    name: Verify Upload & Log Video URL
-    needs: process_queue
+  notify_failure:
+    name: Notify on Failure
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    if: failure()
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -197,36 +238,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r orchestrator/requirements.txt
-
-      - name: Verify uploaded videos
-        run: |
-          python -c "
-          import json
-          with open('${{ env.STATE_PATH }}') as f:
-              data = json.load(f)
-          videos = data.get('videos', [])
-          uploaded = [v for v in videos if v.get('youtube_video_id')]
-          if uploaded:
-              for v in uploaded:
-                  vid = v.get('youtube_video_id')
-                  title = v.get('title', 'Unknown')
-                  url = f'https://www.youtube.com/watch?v={vid}'
-                  print(f'Video uploaded: {title}')
-                  print(f'  YouTube ID: {vid}')
-                  print(f'  URL: {url}')
-          else:
-              print('No videos uploaded yet')
-          "
-
-  notify_failure:
-    name: Notify on Failure
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: [process_queue]
-    if: failure()
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Generate failure report
         run: |
