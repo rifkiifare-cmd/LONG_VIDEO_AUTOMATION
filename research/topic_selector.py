@@ -384,8 +384,8 @@ def research_topic(video, config, state_manager):
                     additional["citations"].append("Gemini deep research")
                 except json.JSONDecodeError:
                     pass
-        except Exception as e:
-            print(f"Gemini research failed: {e}")
+            except Exception as e:
+                print(f"Gemini research failed: {e}")
 
     return additional
 
