@@ -1,7 +1,120 @@
 {
-  "videos": [],
-  "topic_registry": [],
+  "videos": [
+    {
+      "video_id": "5e79e50b",
+      "topic": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T",
+      "title": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T",
+      "description": "",
+      "tags": [],
+      "state": "discovered",
+      "created_at": "2026-12-05T09:17:41.415009+00:00",
+      "updated_at": "2026-12-05T09:17:41.417110+00:00",
+      "scheduled_publish_at": null,
+      "youtube_video_id": null,
+      "research_package": {
+        "topic": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T",
+        "year": 1864,
+        "source": "wikipedia_on_this_day",
+        "date": "12-04",
+        "raw_text": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T. Sherman's army to approach the coast.",
+        "wikipedia_pages": [
+          "Sherman's_March_to_the_Sea",
+          "Union_(American_Civil_War)",
+          "Battle_of_Waynesboro,_Georgia",
+          "William_Tecumseh_Sherman"
+        ],
+        "score": 0.9,
+        "topic_hash": "d582af9aed21735c"
+      },
+      "script": null,
+      "assets": null,
+      "render_output": null,
+      "validation_result": null,
+      "upload_result": null,
+      "error": null,
+      "retry_count": 0,
+      "priority": 12
+    },
+    {
+      "video_id": "20ca50aa",
+      "topic": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
+      "title": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
+      "description": "",
+      "tags": [],
+      "state": "discovered",
+      "created_at": "2026-12-05T09:17:41.417364+00:00",
+      "updated_at": "2026-12-05T09:17:41.417607+00:00",
+      "scheduled_publish_at": null,
+      "youtube_video_id": null,
+      "research_package": {
+        "topic": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
+        "year": 1259,
+        "source": "wikipedia_on_this_day",
+        "date": "12-04",
+        "raw_text": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels.",
+        "wikipedia_pages": [
+          "Louis_IX_of_France",
+          "Henry_III_of_England",
+          "Treaty_of_Paris_(1259)",
+          "Normandy"
+        ],
+        "score": 0.9,
+        "topic_hash": "b28991b3eb068b79"
+      },
+      "script": null,
+      "assets": null,
+      "render_output": null,
+      "validation_result": null,
+      "upload_result": null,
+      "error": null,
+      "retry_count": 0,
+      "priority": 11
+    },
+    {
+      "video_id": "e2137940",
+      "topic": "Bulgaria, Greece, Montenegro, and Serbia (the Balkan League) sign an armistice with the Ottoman Empire, temporarily halting the First Balkan War",
+      "title": "Bulgaria, Greece, Montenegro, and Serbia (the Balkan League) sign an armistice with the Ottoman Empire, temporarily halting the First Balkan War",
+      "description": "",
+      "tags": [],
+      "state": "discovered",
+      "created_at": "2026-12-05T09:17:41.417824+00:00",
+      "updated_at": "2026-12-05T09:17:41.418108+00:00",
+      "scheduled_publish_at": null,
+      "youtube_video_id": null,
+      "research_package": {
+        "topic": "Bulgaria, Greece, Montenegro, and Serbia (the Balkan League) sign an armistice with the Ottoman Empire, temporarily halting the First Balkan War",
+        "year": 1912,
+        "source": "wikipedia_on_this_day",
+        "date": "12-03",
+        "raw_text": "Bulgaria, Greece, Montenegro, and Serbia (the Balkan League) sign an armistice with the Ottoman Empire, temporarily halting the First Balkan War. (The armistice will expire on February 3, 1913, and hostilities will resume.)",
+        "wikipedia_pages": [
+          "Kingdom_of_Bulgaria",
+          "Kingdom_of_Greece",
+          "Kingdom_of_Montenegro",
+          "Kingdom_of_Serbia",
+          "Balkan_League",
+          "Ottoman_Empire",
+          "First_Balkan_War"
+        ],
+        "score": 0.9,
+        "topic_hash": "9a18fdb9997fd34b"
+      },
+      "script": null,
+      "assets": null,
+      "render_output": null,
+      "validation_result": null,
+      "upload_result": null,
+      "error": null,
+      "retry_count": 0,
+      "priority": 10
+    }
+  ],
+  "topic_registry": [
+    "b28991b3eb068b79",
+    "9a18fdb9997fd34b",
+    "d582af9aed21735c"
+  ],
   "last_topic_check": null,
   "quota_used_today": 0,
-  "quota_date": null
+  "quota_date": "2026-12-05"
 }
