@@ -40,7 +40,7 @@ PHASE_HANDLERS = {
 def main():
     parser = argparse.ArgumentParser(description="Run pipeline phase")
     parser.add_argument("--state-path", required=True)
-    parser.add_argument("--phase", required=True, choices=list(PHASE_TRANSITIONS.keys()))
+    parser.add_argument("--phase", required=True, choices=list(PHASE_TRANSITIONS.keys()) + ["full_pipeline"])
     parser.add_argument("--video-id", help="Specific video ID to process")
     parser.add_argument("--force-phase", help="Force specific phase override")
     args = parser.parse_args()
