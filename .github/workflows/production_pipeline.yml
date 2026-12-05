@@ -102,8 +102,8 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: replenish production queue [skip ci]"
           git push
 
-      # --- Process ONE phase for the next ready video ---
-      - name: Select next video and phase
+      # --- Process ONE video through ALL its remaining phases ---
+      - name: Select next video to process
         id: select_video
         run: |
           python -c "
@@ -111,29 +111,20 @@ jobs:
           with open('${{ env.STATE_PATH }}') as f:
               data = json.load(f)
           videos = data.get('videos', [])
-          # Phase order
-          phase_order = [
-              ('research', 'discovered'),
-              ('script', 'research_complete'),
-              ('assets', 'script_complete'),
-              ('render', 'assets_complete'),
-              ('validate', 'render_complete'),
-              ('upload', 'validation_passed'),
-          ]
-          for phase, from_state in phase_order:
-              candidates = [v for v in data.get('videos', []) if v.get('state') == from_state]
-              if candidates:
-                  video = max(candidates, key=lambda v: v.get('priority', 0))
-                  print(f'video_id={video[\"video_id\"]}')
-                  print(f'phase={phase}')
+          # Find first video that is not in a terminal state
+          for v in videos:
+              state = v.get('state')
+              if state in ['discovered', 'research_complete', 'script_complete', 'assets_complete', 'render_complete', 'validation_passed']:
+                  print(f'video_id={v[\"video_id\"]}')
+                  print(f'state={state}')
                   exit(0)
           print('video_id=')
-          print(f'phase=')
+          print(f'state=')
           " >> $GITHUB_OUTPUT
 
-      # --- Process the selected phase ---
+      # --- Process ALL remaining phases for the selected video ---
       - name: Install system dependencies (for render)
-        if: steps.select_video.outputs.phase == 'render'
+        if: steps.select_video.outputs.video_id != ''
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -143,21 +134,21 @@ jobs:
             libgif-dev libjpeg-dev libpng-dev
 
       - name: Install render dependencies
-        if: steps.select_video.outputs.phase == 'render'
+        if: steps.select_video.outputs.video_id != ''
         run: |
           pip install manim edge-tts pysubs2 pillow requests tqdm
 
       - name: Install youtube dependencies
-        if: steps.select_video.outputs.phase == 'upload'
+        if: steps.select_video.outputs.video_id != ''
         run: |
           pip install -r youtube/requirements.txt
 
-      - name: Process phase - ${{ steps.select_video.outputs.phase }}
+      - name: Process ALL phases for video
         if: steps.select_video.outputs.video_id != ''
         run: |
           python -m orchestrator.pipeline_runner \
             --state-path ${{ env.STATE_PATH }} \
-            --phase ${{ steps.select_video.outputs.phase }} \
+            --phase full_pipeline \
             --video-id ${{ steps.select_video.outputs.video_id }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

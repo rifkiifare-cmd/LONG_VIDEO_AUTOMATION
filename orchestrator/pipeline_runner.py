@@ -24,6 +24,8 @@ PHASE_TRANSITIONS = {
     "upload": (VideoState.VALIDATION_PASSED, VideoState.UPLOADING, VideoState.UPLOAD_COMPLETE),
 }
 
+FULL_PIPELINE_PHASES = ["research", "script", "assets", "render", "validate", "upload"]
+
 PHASE_HANDLERS = {
     "research": "research.research_topic",
     "script": "scripts.generate_script",
@@ -31,6 +33,7 @@ PHASE_HANDLERS = {
     "render": "render.render_on_github_actions",
     "validate": "render.validate_video",
     "upload": "youtube.upload_video",
+    "full_pipeline": "orchestrator.pipeline_runner.run_full_pipeline",
 }
 
 
@@ -159,6 +162,77 @@ def upload_video(video, config, state_manager):
     """Upload phase - YouTube API upload with scheduling."""
     # TODO: Implement in youtube/upload.py
     return {"success": True, "updates": {"youtube_video_id": "placeholder"}}
+
+
+def run_full_pipeline(video, config, state_manager):
+    """Run all pipeline phases for a single video sequentially."""
+    video_id = video.video_id
+    current_state = video.state
+
+    # Define phase order
+    phase_order = [
+        ("research", "discovered", "research_complete"),
+        ("script", "research_complete", "script_complete"),
+        ("assets", "script_complete", "assets_complete"),
+        ("render", "assets_complete", "render_complete"),
+        ("validate", "render_complete", "validation_passed"),
+        ("upload", "validation_passed", "upload_complete"),
+    ]
+
+    # Find starting phase based on current state
+    start_idx = 0
+    for i, (phase, from_state, _) in enumerate(PHASE_TRANSITIONS.values()):
+        if video.state == list(PHASE_TRANSITIONS.keys())[i].replace("_", "_").upper():
+            pass  # This is complex, let's use a simpler approach
+
+    # Simpler: map states to phase indices
+    state_to_phase_idx = {
+        "discovered": 0,
+        "research_complete": 1,
+        "script_complete": 2,
+        "assets_complete": 3,
+        "render_complete": 3,
+        "validation_passed": 5,
+    }
+
+    phase_names = ["research", "script", "assets", "render", "validate", "upload"]
+    start_idx = state_to_phase_idx.get(video.state, 0)
+
+    print(f"Starting full pipeline for video {video_id} from phase index {start_idx} ({phase_names[start_idx]})")
+
+    for i in range(start_idx, len(phase_names)):
+        phase = phase_names[i]
+        from_state, processing_state, success_state = PHASE_TRANSITIONS[phase]
+
+        print(f"Processing phase: {phase}")
+        state_manager.update_video(video_id, state=list(PHASE_TRANSITIONS[phase])[1])
+
+        # Import phase handler dynamically
+        handler_module = PHASE_HANDLERS[phase]
+        module_path, func_name = handler_module.rsplit(".", 1)
+        try:
+            module = __import__(module_path, fromlist=[func_name])
+            handler = getattr(module, func_name)
+        except ImportError as e:
+            print(f"Phase handler not implemented: {handler_module} ({e})")
+            return {"success": False, "error": f"Handler not implemented: {phase}"}
+
+        try:
+            result = handler(video, config, state_manager)
+            if result.get("success", False):
+                state_manager.update_video(
+                    video_id,
+                    state=list(PHASE_TRANSITIONS[phase])[2],
+                    **result.get("updates", {})
+                )
+                print(f"    ✓ {phase} completed")
+            else:
+                raise Exception(result.get("error", "Unknown error"))
+        except Exception as e:
+            print(f"    ✗ {phase} failed: {e}")
+            return {"success": False, "error": f"Phase {phase} failed: {e}"}
+
+    return {"success": True, "updates": {"full_pipeline_completed": True}}
 
 
 if __name__ == "__main__":
