@@ -72,7 +72,6 @@ class TTSConfig:
 
 @dataclass
 class AssetsConfig:
-    stable_diffusion: dict
     manim: dict
     music: dict
     sfx: dict
@@ -90,15 +89,6 @@ class YouTubeConfig:
     title_max: int
     description_max: int
     oauth: dict
-
-
-@dataclass
-class ModalConfig:
-    gpu_type: str
-    max_containers: int
-    timeout_seconds: int
-    volumes: list[dict]
-    secrets: list[str]
 
 
 @dataclass
@@ -120,8 +110,6 @@ class MonitoringConfig:
 @dataclass
 class StorageConfig:
     provider: str
-    bucket: str
-    backup_paths: list[str]
     retention_days: int
 
 
@@ -142,7 +130,6 @@ class Settings:
     tts: TTSConfig
     assets: AssetsConfig
     youtube: YouTubeConfig
-    modal: ModalConfig
     github_actions: GitHubActionsConfig
     monitoring: MonitoringConfig
     storage: StorageConfig
@@ -180,7 +167,6 @@ class ConfigLoader:
             tts=TTSConfig(**raw["tts"]),
             assets=AssetsConfig(**raw["assets"]),
             youtube=YouTubeConfig(**raw["youtube"]),
-            modal=ModalConfig(**raw["modal"]),
             github_actions=GitHubActionsConfig(**raw["github_actions"]),
             monitoring=MonitoringConfig(**raw["monitoring"]),
             storage=StorageConfig(**raw["storage"]),
