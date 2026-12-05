@@ -118,30 +118,28 @@ Return ONLY the JSON object, no markdown formatting."""
 
 
 def call_gemini(system_prompt: str, user_prompt: str, model: str, temperature: float, max_tokens: int) -> dict | None:
-    """Call Google Gemini API using google-generativeai package."""
+    """Call Google Gemini API using new GenAI SDK (google-genai)."""
     try:
-        import google.generativeai as genai
+        from google import genai
+        from google.genai import types
 
         api_key = os.environ.get("GEMINI_API_KEY")
         if not api_key:
             print("ERROR: GEMINI_API_KEY not set", file=sys.stderr)
             return None
 
-        genai.configure(api_key=api_key)
+        client = genai.Client(api_key=api_key)
 
-        generation_config = genai.GenerationConfig(
-            temperature=temperature,
-            max_output_tokens=max_tokens,
-            response_mime_type="application/json",
+        response = client.models.generate_content(
+            model=model,
+            contents=user_prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=temperature,
+                max_output_tokens=max_tokens,
+                response_mime_type="application/json",
+            ),
         )
-
-        model_instance = genai.GenerativeModel(
-            model_name=model,
-            system_instruction=system_prompt,
-            generation_config=generation_config,
-        )
-
-        response = model_instance.generate_content(user_prompt)
 
         if response.text:
             return json.loads(response.text)
