@@ -402,7 +402,12 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
     bg_color = _c(config, "visual_style.colors.neutral", "#F5F0E8")
     fg_color = _c(config, "visual_style.colors.dark", "#3D3D3D")
 
-    bg = ColorClip(size=(width, height), color=bg_color, duration=duration)
+    def hex_to_rgb(hex_color: str):
+        """Convert hex color to RGB tuple."""
+        hex_color = hex_color.lstrip('#')
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
 
     txt = TextClip(
         text=text,
