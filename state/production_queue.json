@@ -41,9 +41,9 @@
       "title": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
       "description": "",
       "tags": [],
-      "state": "research_complete",
+      "state": "failed",
       "created_at": "2026-12-05T09:17:41.417364+00:00",
-      "updated_at": "2026-12-05T09:41:37.386302+00:00",
+      "updated_at": "2026-12-05T09:42:14.811688+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -71,7 +71,7 @@
       "validation_result": null,
       "upload_result": null,
       "error": "'module' object is not callable",
-      "retry_count": 2,
+      "retry_count": 3,
       "priority": 11
     },
     {
