@@ -48,7 +48,8 @@ topic_selection:
 # LLM Script Generation (Gemini Free Tier / Groq)
 llm:
   provider: "gemini"  # or "groq"
-  model: "gemini-1.5-flash"  # Free tier: 15 RPM, 1M tokens/min
+  model: "gemini-1.5-flash-002"  # Updated model name (gemini-1.5-flash deprecated)
+  # model: "gemini-2.0-flash-exp"  # Alternative: 2.0 flash experimental
   # model: "llama-3.1-70b-versatile"  # Groq free tier
   temperature: 0.7
   max_tokens: 4000
