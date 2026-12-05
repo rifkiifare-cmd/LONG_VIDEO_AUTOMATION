@@ -102,8 +102,8 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: replenish production queue [skip ci]"
           git push
 
-      # --- Step 2: Process each phase sequentially for ONE video ---
-      - name: Select next video to process
+      # --- Process ONE phase for the next ready video ---
+      - name: Select next video and phase
         id: select_video
         run: |
           python -c "
@@ -111,53 +111,29 @@ jobs:
           with open('${{ env.STATE_PATH }}') as f:
               data = json.load(f)
           videos = data.get('videos', [])
-          # Find first video in DISCOVERED state (or next ready state)
-          ready_states = ['discovered', 'research_complete', 'script_complete', 'assets_complete', 'render_complete', 'validation_passed']
-          for state in ready_states:
-              candidates = [v for v in data.get('videos', []) if v.get('state') == state]
+          # Phase order
+          phase_order = [
+              ('research', 'discovered'),
+              ('script', 'research_complete'),
+              ('assets', 'script_complete'),
+              ('render', 'assets_complete'),
+              ('validate', 'render_complete'),
+              ('upload', 'validation_passed'),
+          ]
+          for phase, from_state in phase_order:
+              candidates = [v for v in data.get('videos', []) if v.get('state') == from_state]
               if candidates:
-                  # Pick highest priority
                   video = max(candidates, key=lambda v: v.get('priority', 0))
                   print(f'video_id={video[\"video_id\"]}')
-                  print(f'state={state}')
+                  print(f'phase={phase}')
                   exit(0)
           print('video_id=')
-          print(f'state=')
+          print(f'phase=')
           " >> $GITHUB_OUTPUT
 
-      # --- Process phases sequentially for the selected video ---
-      - name: Process phase - research
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'discovered'
-        run: |
-          python -m orchestrator.pipeline_runner \
-            --state-path ${{ env.STATE_PATH }} \
-            --phase research \
-            --video-id ${{ steps.select_video.outputs.video_id }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
-      - name: Process phase - script
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'research_complete'
-        run: |
-          python -m orchestrator.pipeline_runner \
-            --state-path ${{ env.STATE_PATH }} \
-            --phase script \
-            --video-id ${{ steps.select_video.outputs.video_id }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
-      - name: Process phase - assets
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'script_complete'
-        run: |
-          python -m orchestrator.pipeline_runner \
-            --state-path ${{ env.STATE_PATH }} \
-            --phase assets \
-            --video-id ${{ steps.select_video.outputs.video_id }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
+      # --- Process the selected phase ---
       - name: Install system dependencies (for render)
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'assets_complete'
+        if: steps.select_video.outputs.phase == 'render'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -167,41 +143,21 @@ jobs:
             libgif-dev libjpeg-dev libpng-dev
 
       - name: Install render dependencies
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'assets_complete'
+        if: steps.select_video.outputs.phase == 'render'
         run: |
           pip install manim edge-tts pysubs2 pillow requests tqdm
 
-      - name: Process phase - render
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'assets_complete'
-        run: |
-          python -m orchestrator.pipeline_runner \
-            --state-path ${{ env.STATE_PATH }} \
-            --phase render \
-            --video-id ${{ steps.select_video.outputs.video_id }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
-      - name: Process phase - validate
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'render_complete'
-        run: |
-          python -m orchestrator.pipeline_runner \
-            --state-path ${{ env.STATE_PATH }} \
-            --phase validate \
-            --video-id ${{ steps.select_video.outputs.video_id }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-
       - name: Install youtube dependencies
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'validation_passed'
+        if: steps.select_video.outputs.phase == 'upload'
         run: |
           pip install -r youtube/requirements.txt
 
-      - name: Process phase - upload
-        if: steps.select_video.outputs.video_id != '' && steps.select_video.outputs.state == 'validation_passed'
+      - name: Process phase - ${{ steps.select_video.outputs.phase }}
+        if: steps.select_video.outputs.video_id != ''
         run: |
           python -m orchestrator.pipeline_runner \
             --state-path ${{ env.STATE_PATH }} \
-            --phase upload \
+            --phase ${{ steps.select_video.outputs.phase }} \
             --video-id ${{ steps.select_video.outputs.video_id }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -225,7 +181,7 @@ jobs:
               echo "Push failed, retrying... (attempt $i/3)"
               sleep 5
             fi
-          done
+            done
 
   notify_failure:
     name: Notify on Failure
