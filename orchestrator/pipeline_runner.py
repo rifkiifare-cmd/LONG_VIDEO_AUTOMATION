@@ -48,6 +48,11 @@ def main():
     config = get_config()
     state_manager = StateManager(args.state_path)
 
+    # Handle full_pipeline phase specially
+    if args.phase == "full_pipeline":
+        run_full_pipeline_cli(args, config, state_manager)
+        return
+
     # Determine which videos to process
     if args.video_id:
         video = state_manager.get_video(args.video_id)
