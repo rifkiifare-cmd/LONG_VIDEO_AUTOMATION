@@ -387,6 +387,14 @@ def research_topic(video, config, state_manager):
             except Exception as e:
                 print(f"Gemini research failed: {e}")
 
+                    additional["timeline"] = parsed.get("timeline", [])
+                    additional["key_facts"] = parsed.get("key_facts", [])
+                    additional["citations"].append("Gemini deep research")
+                except json.JSONDecodeError:
+                    pass
+            except Exception as e:
+                print(f"Gemini research failed: {e}")
+
     return additional
 
 
