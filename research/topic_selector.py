@@ -356,7 +356,9 @@ def build_research_context(research: dict) -> str:
 
 
 def research_topic(video, config, state_manager):
-    """Do deep research on a specific topic using multiple sources."""
+    """Deep research on selected topic for documentary script.
+    Uses the same sources as topic discovery but goes deeper on the specific topic.
+    """
     video_id = video.video_id
     topic = video.topic
     research = video.research_package or {}
@@ -379,21 +381,57 @@ def research_topic(video, config, state_manager):
     # Store enhanced research
     state_manager.update_video(video_id, research_package=research)
     return {"success": True, "updates": {"research_package": research}}
-                    additional["timeline"] = parsed.get("timeline", [])
-                    additional["key_facts"] = parsed.get("key_facts", [])
-                    additional["citations"].append("Gemini deep research")
-                except json.JSONDecodeError:
-                    pass
-            except Exception as e:
-                print(f"Gemini research failed: {e}")
 
+
+async def do_deep_research(topic: str, user_agent: str, gemini_api_key: str | None) -> dict:
+    """Do deep research on a specific topic using multiple sources."""
+    from datetime import datetime, timezone
+
+    additional = {
+        "entities": [],
+        "visual_assets": [],
+        "citations": [],
+        "deep_research_done": True,
+    }
+
+    # Use Wikipedia API to get detailed article
+    wiki_wiki = wikipediaapi.Wikipedia(
+        language='en',
+        extract_format=wikipediaapi.ExtractFormat.WIKI,
+        user_agent=user_agent
+    )
+    page = wiki_wiki.page(topic)
+    if page.exists():
+        additional["wikipedia_content"] = page.text[:5000]  # First 5000 chars
+        additional["wikipedia_sections"] = [s.title for s in page.sections]
+        additional["wikipedia_url"] = page.fullurl
+
+    # Use Wikidata for structured data
+    if gemini_key:
+        try:
+            from google import genai
+            from google.genai import types
+            client = genai.Client(api_key=gemini_key)
+            prompt = f"""Provide key historical facts about: {topic}
+Include: key dates, people, locations, events, significance.
+Format as JSON with fields: entities (list of {{label, description, type}}), timeline (list of {{date, event}}), key_facts (list of strings)."""
+            resp = client.models.generate_content(
+                model="gemini-1.5-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(temperature=0.3, max_output_tokens=2000, response_mime_type="application/json"),
+            )
+            if resp.text:
+                import json
+                try:
+                    parsed = json.loads(resp.text)
+                    additional["entities"] = parsed.get("entities", [])
                     additional["timeline"] = parsed.get("timeline", [])
                     additional["key_facts"] = parsed.get("key_facts", [])
                     additional["citations"].append("Gemini deep research")
                 except json.JSONDecodeError:
                     pass
-            except Exception as e:
-                print(f"Gemini research failed: {e}")
+        except Exception as e:
+            print(f"Gemini research failed: {e}")
 
     return additional
 
