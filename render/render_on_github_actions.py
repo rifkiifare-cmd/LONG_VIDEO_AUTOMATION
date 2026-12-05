@@ -415,10 +415,11 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
     if not os.path.exists(font_path):
         font_path = None  # Use default
 
+    # TextClip expects hex string for color parameter, not RGB tuple
     txt = TextClip(
         text=text,
         font_size=60,
-        color=hex_to_rgb(fg_color),
+        color=fg_color,  # Pass hex string directly
         font=font_path,
         method="caption",
         size=(width * 0.8, None),
