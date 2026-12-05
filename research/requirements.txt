@@ -1,6 +1,6 @@
 # Research & topic discovery dependencies
 wikipedia-api>=0.6.0
-wikidata-client>=0.2.0
+wikidata-client>=0.0.7
 google-generativeai>=0.8.0  # Gemini API
 httpx>=0.27.0
 beautifulsoup4>=4.12.0
