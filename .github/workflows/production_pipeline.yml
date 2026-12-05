@@ -24,6 +24,7 @@ jobs:
     name: Process Production Pipeline
     runs-on: ubuntu-latest
     timeout-minutes: 360  # 6 hours max
+    environment: production
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -178,6 +179,7 @@ jobs:
     name: Notify on Failure
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: production
     if: failure()
     steps:
       - name: Checkout repository

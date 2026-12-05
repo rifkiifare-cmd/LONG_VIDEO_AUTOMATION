@@ -24,6 +24,7 @@ jobs:
     name: Discover & Score Topics
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: production
     outputs:
       topics_found: ${{ steps.discover.outputs.topics_found }}
       discovered_file: ${{ steps.discover.outputs.discovered_file }}
@@ -100,6 +101,7 @@ jobs:
     needs: discover_topics
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: production
     if: needs.discover_topics.outputs.topics_found == 'true' || github.event.inputs.force == 'true'
     steps:
       - name: Checkout repository
@@ -145,6 +147,7 @@ jobs:
     if: needs.replenish_queue.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: production
     steps:
       - name: Trigger production pipeline
         run: |
@@ -157,6 +160,7 @@ jobs:
     needs: [replenish_queue, trigger_production]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: production
     if: always()
     steps:
       - name: Checkout repository
