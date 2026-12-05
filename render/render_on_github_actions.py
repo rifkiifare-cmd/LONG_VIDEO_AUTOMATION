@@ -409,11 +409,17 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
 
     bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
 
+    # Use a font that's available on the system
+    import os
+    font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    if not os.path.exists(font_path):
+        font_path = None  # Use default
+
     txt = TextClip(
         text=text,
         font_size=60,
-        color=fg_color,
-        font=_c(config, "visual_style.fonts.body", "Source Serif Pro"),
+        color=hex_to_rgb(fg_color),
+        font=font_path,
         method="caption",
         size=(width * 0.8, None),
     ).with_duration(duration).with_position("center")
