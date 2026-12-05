@@ -11,6 +11,17 @@ from pathlib import Path
 from typing import Any
 
 
+def _c(config, path: str, default=None):
+    """Access nested config attributes using dot notation (e.g., 'tts.voices')."""
+    try:
+        obj = config
+        for part in path.split("."):
+            obj = getattr(obj, part)
+        return obj
+    except AttributeError:
+        return default
+
+
 def validate_video(video, config, state_manager):
     """Pipeline handler for validation phase."""
     video_id = video.video_id
@@ -36,12 +47,12 @@ def validate_video_file(video_path: Path, config: dict) -> dict:
     errors = []
     warnings = []
 
-    video_config = config.get("video", {})
-    target_duration = video_config.get("target_duration_seconds", 900)
-    target_width = video_config.get("width", 1920)
-    target_height = video_config.get("height", 1080)
-    target_fps = video_config.get("fps", 30)
-    target_codec = video_config.get("codec", "libx264")
+    video_config = _c(config, "video", {})
+    target_duration = _c(config, "video.target_duration_seconds", 900)
+    target_width = _c(config, "video.width", 1920)
+    target_height = _c(config, "video.height", 1080)
+    target_fps = _c(config, "video.fps", 30)
+    target_codec = _c(config, "video.codec", "libx264")
 
     # 1. File existence and size
     if not video_path.exists():

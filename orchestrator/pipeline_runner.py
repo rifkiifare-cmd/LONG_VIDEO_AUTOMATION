@@ -191,13 +191,20 @@ def run_full_pipeline(video, config, state_manager):
             pass  # This is complex, let's use a simpler approach
 
     # Simpler: map states to phase indices
+    # Include processing states to resume from interrupted phases
     state_to_phase_idx = {
         "discovered": 0,
+        "researching": 0,
         "research_complete": 1,
+        "scripting": 1,
         "script_complete": 2,
+        "generating_assets": 2,
         "assets_complete": 3,
-        "render_complete": 3,
+        "rendering": 3,
+        "render_complete": 4,
+        "validating": 4,
         "validation_passed": 5,
+        "uploading": 5,
     }
 
     phase_names = ["research", "script", "assets", "render", "validate", "upload"]

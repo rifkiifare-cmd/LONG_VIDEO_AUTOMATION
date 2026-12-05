@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 
-def load_system_prompt(config: dict) -> str:
-    prompt_path = Path(config.get("llm", {}).get("system_prompt_file", "config/prompts/script_generation.txt"))
+def load_system_prompt(config) -> str:
+    prompt_path = Path(getattr(config.llm, "system_prompt_file", "config/prompts/script_generation.txt"))
     if prompt_path.exists():
         with open(prompt_path, "r", encoding="utf-8") as f:
             return f.read()
@@ -83,12 +83,12 @@ def build_research_context(research: dict) -> str:
     return "\n".join(parts)
 
 
-def call_llm_for_script(research_context: str, config: dict) -> dict | None:
+def call_llm_for_script(research_context: str, config) -> dict | None:
     """Call LLM (Gemini or Groq) to generate script."""
-    provider = config.get("llm", {}).get("provider", "gemini")
-    model = config.get("llm", {}).get("model", "gemini-1.5-flash")
-    temperature = config.get("llm", {}).get("temperature", 0.7)
-    max_tokens = config.get("llm", {}).get("max_tokens", 4000)
+    provider = getattr(config.llm, "provider", "gemini")
+    model = getattr(config.llm, "model", "gemini-1.5-flash")
+    temperature = getattr(config.llm, "temperature", 0.7)
+    max_tokens = getattr(config.llm, "max_tokens", 4000)
     system_prompt = load_system_prompt(config)
 
     user_prompt = f"""Generate a documentary script for the following historical topic.
@@ -183,7 +183,7 @@ def call_groq(system_prompt: str, user_prompt: str, model: str, temperature: flo
         return None
 
 
-def validate_script(script: dict, config: dict) -> dict:
+def validate_script(script: dict, config) -> dict:
     """Validate generated script meets requirements."""
     errors = []
     warnings = []
@@ -198,13 +198,13 @@ def validate_script(script: dict, config: dict) -> dict:
         return {"valid": False, "errors": errors, "warnings": warnings}
 
     # Word count check
-    target_words = config.get("video", {}).get("target_word_count", 2200)
+    target_words = getattr(config.video, "target_word_count", 2200)
     word_count = script.get("word_count", 0)
     if abs(word_count - target_words) > 300:
         warnings.append(f"Word count {word_count} differs from target {target_words} by >300")
 
     # Scene count check
-    target_scenes = config.get("video", {}).get("target_scenes", 75)
+    target_scenes = getattr(config.video, "target_scenes", 75)
     scenes = script.get("scenes", [])
     scene_count = len(scenes)
     if scene_count < 50 or scene_count > 100:
@@ -238,7 +238,7 @@ def validate_script(script: dict, config: dict) -> dict:
             warnings.append(f"Scene {scene.get('scene_id', i)}: unknown music_mood '{scene.get('music_mood')}'")
 
     # Total duration check
-    target_duration = config.get("video", {}).get("target_duration_seconds", 900)
+    target_duration = getattr(config.video, "target_duration_seconds", 900)
     if abs(total_duration - target_duration) > 60:
         warnings.append(f"Total scene duration {total_duration:.1f}s differs from target {target_duration}s by >60s")
 

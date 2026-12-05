@@ -27,6 +27,17 @@ from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
 
+def _c(config, path: str, default=None):
+    """Access nested config attributes using dot notation (e.g., 'tts.voices')."""
+    try:
+        obj = config
+        for part in path.split("."):
+            obj = getattr(obj, part)
+        return obj
+    except AttributeError:
+        return default
+
+
 def render_video_github_actions(video, config, state_manager):
     """
     Pipeline handler for render phase on GitHub Actions.
@@ -77,7 +88,7 @@ def render_video_github_actions(video, config, state_manager):
             music_path = Path(assets["music"])
             if music_path.exists():
                 music = AudioFileClip(str(music_path))
-                music = music.with_volume_scaled(config.get("assets", {}).get("music", {}).get("ducking_level", 0.15))
+                music = music.with_volume_scaled(_c(config, "assets.music.ducking_level", 0.15))
                 if music.duration < final_video.duration:
                     loops = int(final_video.duration / music.duration) + 1
                     music = concatenate_audioclips([music] * loops)
@@ -91,7 +102,7 @@ def render_video_github_actions(video, config, state_manager):
         print(f"[GitHub Actions] Writing final video to {output_path}")
         final_video.write_videofile(
             str(output_path),
-            fps=config.get("video", {}).get("fps", 30),
+            fps=_c(config, "video.fps", 30),
             codec="libx264",
             preset="medium",
             bitrate="8M",
@@ -137,7 +148,7 @@ async def generate_narration(script: dict, output_path: Path, config: dict):
     """Generate narration using edge-tts."""
     communicate = edge_tts.Communicate(
         text=" ".join([s.get("narration", "").replace("[PAUSE]", " ... ").replace("[BEAT]", " ... ") for s in script.get("scenes", [])]),
-        voice=config.get("tts", {}).get("voices", ["en-US-AndrewNeural"])[0],
+        voice=_c(config, "tts.voices", ["en-US-AndrewNeural"])[0],
         rate="+0%",
         pitch="+0Hz",
     )
@@ -309,8 +320,8 @@ def create_scene_clip(scene: dict, assets: dict, config: dict, work_dir: Path, m
     if duration <= 0:
         duration = 10
 
-    width = config.get("video", {}).get("width", 1920)
-    height = config.get("video", {}).get("height", 1080)
+    width = _c(config, "video.width", 1920)
+    height = _c(config, "video.height", 1080)
 
     if visual_type == "ken_burns" and scene.get("asset_ids"):
         asset_id = scene["asset_ids"][0]
@@ -378,8 +389,8 @@ def create_ken_burns_moviepy(img_path: Path, duration: float, width: int, height
 def create_text_quote_clip(scene: dict, duration: float, width: int, height: int, config: dict):
     """Create text quote clip with typewriter effect."""
     text = scene.get("narration", "")[:200]
-    bg_color = config.get("visual_style", {}).get("colors", {}).get("neutral", "#F5F0E8")
-    fg_color = config.get("visual_style", {}).get("colors", {}).get("dark", "#3D3D3D")
+    bg_color = _c(config, "visual_style.colors.neutral", "#F5F0E8")
+    fg_color = _c(config, "visual_style.colors.dark", "#3D3D3D")
 
     bg = ColorClip(size=(width, height), color=bg_color, duration=duration)
 
@@ -387,7 +398,7 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
         text=text,
         font_size=60,
         color=fg_color,
-        font=config.get("visual_style", {}).get("fonts", {}).get("body", "Source Serif Pro"),
+        font=_c(config, "visual_style.fonts.body", "Source Serif Pro"),
         method="caption",
         size=(width * 0.8, None),
     ).with_duration(duration).with_position("center")
@@ -400,7 +411,7 @@ def concatenate_with_transitions(clips: list, config: dict):
     if len(clips) == 1:
         return clips[0]
 
-    transition_duration = config.get("visual_style", {}).get("motion", {}).get("transition_cross_dissolve", 1.5)
+    transition_duration = _c(config, "visual_style.motion.transition_cross_dissolve", 1.5)
     transition_duration = min(transition_duration, min(c.duration for c in clips) / 2)
 
     processed = []
@@ -449,11 +460,11 @@ def validate_video(video_path: Path, config: dict) -> dict:
 
     errors = []
 
-    video_config = config.get("video", {})
-    target_duration = video_config.get("target_duration_seconds", 900)
-    target_width = video_config.get("width", 1920)
-    target_height = video_config.get("height", 1080)
-    target_fps = video_config.get("fps", 30)
+    video_config = _c(config, "video", {})
+    target_duration = _c(config, "video.target_duration_seconds", 900)
+    target_width = _c(config, "video.width", 1920)
+    target_height = _c(config, "video.height", 1080)
+    target_fps = _c(config, "video.fps", 30)
 
     if not video_path.exists():
         errors.append("Output file does not exist")
@@ -510,9 +521,9 @@ def validate_video(video_path: Path, config: dict) -> dict:
 
 def generate_thumbnail(video, thumbnail_path: Path, script: dict, config: dict):
     """Generate YouTube thumbnail from video frame + title."""
-    visual_style = config.get("visual_style", {})
-    colors = visual_style.get("colors", {})
-    fonts = visual_style.get("fonts", {})
+    visual_style = _c(config, "visual_style", {})
+    colors = _c(config, "visual_style.colors", {})
+    fonts = _c(config, "visual_style.fonts", {})
 
     width, height = 1280, 720
     frame = video.get_frame(video.duration * 0.1)

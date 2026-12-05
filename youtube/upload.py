@@ -19,6 +19,17 @@ from googleapiclient.http import MediaFileUpload
 from googleapiclient.errors import HttpError
 
 
+def _c(config, path: str, default=None):
+    """Access nested config attributes using dot notation (e.g., 'tts.voices')."""
+    try:
+        obj = config
+        for part in path.split("."):
+            obj = getattr(obj, part)
+        return obj
+    except AttributeError:
+        return default
+
+
 class YouTubeUploader:
     """YouTube Data API v3 upload with scheduling support."""
 
@@ -34,8 +45,8 @@ class YouTubeUploader:
         self.config = config
         self.youtube = None
         self.quota_used_today = 0
-        self.quota_limit = config.get("youtube", {}).get("daily_quota_limit", 10000)
-        self.quota_per_video = config.get("youtube", {}).get("quota_per_video", 1600)
+        self.quota_limit = _c(config, "youtube.daily_quota_limit", 10000)
+        self.quota_per_video = _c(config, "youtube.quota_per_video", 1600)
 
     def authenticate(self) -> bool:
         """Authenticate using OAuth 2.0 with refresh token."""
@@ -99,10 +110,10 @@ class YouTubeUploader:
         # Prepare video metadata
         body = {
             "snippet": {
-                "title": metadata.get("title", "Untitled")[:self.config.get("youtube", {}).get("title_max", 100)],
-                "description": metadata.get("description", "")[:self.config.get("youtube", {}).get("description_max", 5000)],
-                "tags": metadata.get("tags", [])[:self.config.get("youtube", {}).get("tags_max", 20)],
-                "categoryId": metadata.get("category_id", self.config.get("youtube", {}).get("category_id", "27")),
+                "title": metadata.get("title", "Untitled")[:_c(self.config, "youtube.title_max", 100)],
+                "description": metadata.get("description", "")[:_c(self.config, "youtube.description_max", 5000)],
+                "tags": metadata.get("tags", [])[:_c(self.config, "youtube.tags_max", 20)],
+                "categoryId": metadata.get("category_id", _c(self.config, "youtube.category_id", "27")),
                 "defaultLanguage": "en",
                 "defaultAudioLanguage": "en",
             },
@@ -131,7 +142,7 @@ class YouTubeUploader:
             print("Uploading as unlisted for verification")
 
         # Unverified app warning
-        if self.config.get("youtube", {}).get("oauth", {}).get("handle_unverified_warning", True):
+        if _c(self.config, "youtube.oauth.handle_unverified_warning", True):
             if publish_at:
                 print("WARNING: Unverified OAuth app - video will remain private. "
                       "Schedule via publishAt may not make video public automatically. "
@@ -304,7 +315,7 @@ def upload_video(video, config, state_manager):
         "title": script.get("title", video.topic),
         "description": script.get("description", ""),
         "tags": script.get("tags", []),
-        "category_id": config.get("youtube", {}).get("category_id", "27"),
+        "category_id": _c(config, "youtube.category_id", "27"),
     }
 
     # Upload as unlisted for verification (not scheduled)

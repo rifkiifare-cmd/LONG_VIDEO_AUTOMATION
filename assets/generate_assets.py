@@ -19,6 +19,17 @@ import requests
 from PIL import Image, ImageDraw, ImageFont
 
 
+def _c(config, path: str, default=None):
+    """Access nested config attributes using dot notation (e.g., 'tts.voices')."""
+    try:
+        obj = config
+        for part in path.split("."):
+            obj = getattr(obj, part)
+        return obj
+    except AttributeError:
+        return default
+
+
 def generate_assets(video, config, state_manager):
     """Pipeline handler for asset generation phase."""
     video_id = video.video_id
@@ -75,8 +86,8 @@ def generate_assets(video, config, state_manager):
 
 async def generate_narration(script: dict, output_path: Path, config: dict):
     """Generate narration using edge-tts with documentary voices."""
-    tts_config = config.get("tts", {})
-    voices = tts_config.get("voices", ["en-US-AndrewNeural", "en-US-ChristopherNeural"])
+    tts_config = _c(config, "tts", {})
+    voices = _c(config, "tts.voices", ["en-US-AndrewNeural", "en-US-ChristopherNeural"])
     primary_voice = voices[0]
 
     # Combine all narration text
@@ -226,9 +237,9 @@ def generate_ai_illustrations(script: dict, asset_dir: Path, config: dict) -> li
     illustrations_dir = asset_dir / "ai_illustrations"
     illustrations_dir.mkdir(exist_ok=True)
 
-    sd_config = config.get("assets", {}).get("stable_diffusion", {})
-    style_prompt = sd_config.get("style_prompt", "")
-    negative_prompt = sd_config.get("negative_prompt", "")
+    sd_config = _c(config, "assets.stable_diffusion", {})
+    style_prompt = _c(config, "assets.stable_diffusion.style_prompt", "")
+    negative_prompt = _c(config, "assets.stable_diffusion.negative_prompt", "")
 
     # This would call a ComfyUI endpoint - placeholder for now
     # Real implementation: POST to ComfyUI /prompt endpoint with workflow
@@ -270,8 +281,8 @@ def generate_ai_illustrations(script: dict, asset_dir: Path, config: dict) -> li
 
 def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | None:
     """Select and copy appropriate background music from local library."""
-    music_config = config.get("assets", {}).get("music", {})
-    local_cache = Path(music_config.get("local_cache", "assets/music"))
+    music_config = _c(config, "assets.music", {})
+    local_cache = Path(_c(config, "assets.music.local_cache", "assets/music"))
 
     if not local_cache.exists():
         print(f"Music cache not found: {local_cache}")
@@ -308,8 +319,8 @@ def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | N
 
 def get_sound_effects(script: dict, asset_dir: Path, config: dict) -> list[str]:
     """Get sound effects for scene transitions."""
-    sfx_config = config.get("assets", {}).get("sfx", {})
-    local_cache = Path(sfx_config.get("local_cache", "assets/sfx"))
+    sfx_config = _c(config, "assets.sfx", {})
+    local_cache = Path(_c(config, "assets.sfx.local_cache", "assets/sfx"))
 
     if not local_cache.exists():
         return []
@@ -336,9 +347,9 @@ def get_sound_effects(script: dict, asset_dir: Path, config: dict) -> list[str]:
 
 def generate_thumbnail_from_script(script: dict, output_path: Path, config: dict):
     """Generate YouTube thumbnail from script metadata."""
-    visual_style = config.get("visual_style", {})
-    colors = visual_style.get("colors", {})
-    fonts = visual_style.get("fonts", {})
+    visual_style = _c(config, "visual_style", {})
+    colors = _c(config, "visual_style.colors", {})
+    fonts = _c(config, "visual_style.fonts", {})
 
     # Create base image (1280x720 for YouTube thumbnail)
     width, height = 1280, 720
