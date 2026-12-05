@@ -47,11 +47,10 @@ topic_selection:
 
 # LLM Script Generation (Gemini Free Tier / Groq)
 llm:
-  provider: "groq"  # Switch to Groq - more reliable free tier
-  model: "llama-3.1-70b-versatile"  # Groq free tier
-  # provider: "gemini"
-  # model: "gemini-2.0-flash-exp"  # Gemini 2.0 flash experimental
-  # model: "gemini-1.5-flash"  # Deprecated
+  provider: "gemini"  # Use Gemini (GROQ_API_KEY not in production env)
+  model: "gemini-2.0-flash-exp"  # Newer experimental model
+  # provider: "groq"
+  # model: "llama-3.1-70b-versatile"  # Groq free tier (requires GROQ_API_KEY)
   temperature: 0.7
   max_tokens: 4000
   system_prompt_file: "config/prompts/script_generation.txt"
