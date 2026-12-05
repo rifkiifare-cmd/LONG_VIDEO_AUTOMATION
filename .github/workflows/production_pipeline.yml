@@ -217,7 +217,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ${{ env.STATE_PATH }}
           git diff --staged --quiet || git commit -m "chore: update production state [skip ci]"
-          git push
+          # Handle race condition: pull with rebase before pushing
+          for i in {1..3}; do
+            if git pull --rebase origin main; then
+              git push && break
+            else
+              echo "Push failed, retrying... (attempt $i/3)"
+              sleep 5
+            fi
+          done
 
   notify_failure:
     name: Notify on Failure
