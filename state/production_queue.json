@@ -82,7 +82,7 @@
       "tags": [],
       "state": "validating",
       "created_at": "2026-12-05T09:17:41.417824+00:00",
-      "updated_at": "2026-12-06T08:46:40.272507+00:00",
+      "updated_at": "2026-12-06T12:52:18.574979+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -1298,9 +1298,9 @@
     }
   ],
   "topic_registry": [
+    "b28991b3eb068b79",
     "d582af9aed21735c",
-    "9a18fdb9997fd34b",
-    "b28991b3eb068b79"
+    "9a18fdb9997fd34b"
   ],
   "last_topic_check": null,
   "quota_used_today": 0,
