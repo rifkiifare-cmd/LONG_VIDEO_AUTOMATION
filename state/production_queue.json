@@ -82,7 +82,7 @@
       "tags": [],
       "state": "validating",
       "created_at": "2026-12-05T09:17:41.417824+00:00",
-      "updated_at": "2026-12-05T20:46:05.827392+00:00",
+      "updated_at": "2026-12-06T00:55:58.836763+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -1299,10 +1299,10 @@
   ],
   "topic_registry": [
     "b28991b3eb068b79",
-    "d582af9aed21735c",
-    "9a18fdb9997fd34b"
+    "9a18fdb9997fd34b",
+    "d582af9aed21735c"
   ],
   "last_topic_check": null,
   "quota_used_today": 0,
-  "quota_date": "2026-12-05"
+  "quota_date": "2026-12-06"
 }
