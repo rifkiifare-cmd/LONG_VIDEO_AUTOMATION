@@ -60,11 +60,11 @@ def render_video_github_actions(video, config, state_manager):
         # 3. Download/prepare scene images
         scene_images = prepare_scene_images(script, assets, work_dir, config)
 
-        # 4. Generate Ken Burns clips for each scene via FFmpeg (parallel)
+        # 4. Create scene clips for each scene (handles all visual types)
         scene_clips = []
         for i, scene in enumerate(script.get("scenes", [])):
-            clip_path = create_ken_burns_clip(
-                scene, scene_images, work_dir, config, f"scene_{i:03d}.mp4", script
+            clip_path = create_scene_clip(
+                scene, scene_images, work_dir, config, f"scene_{i:03d}.mp4", script, manim_clips
             )
             if clip_path and clip_path.exists():
                 scene_clips.append(str(clip_path))
@@ -271,8 +271,8 @@ def create_placeholder_image(scene: dict, output_path: Path, config: dict) -> Pa
     return output_path
 
 
-def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, config: dict, output_name: str, script: dict) -> Path:
-    """Create Ken Burns pan/zoom effect for a single scene using FFmpeg."""
+def create_scene_clip(scene: dict, scene_images: dict, work_dir: Path, config: dict, output_name: str, script: dict, manim_clips: dict) -> Path:
+    """Create a video clip for a single scene based on visual type."""
     visual_type = scene.get("visual_type", "ken_burns")
     duration = scene.get("end_time", 10) - scene.get("start_time", 0)
     if duration <= 0:
@@ -281,7 +281,25 @@ def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, confi
     width = _c(config, "video.width", 1920)
     height = _c(config, "video.height", 1080)
 
-    # Get the image for this scene
+    if visual_type == "ken_burns" and scene.get("asset_ids"):
+        asset_id = scene["asset_ids"][0]
+        img_path = find_asset_image(asset_id, scene_images, work_dir)
+        if img_path and img_path.exists():
+            return create_ken_burns_clip(img_path, duration, width, height, output_name, work_dir)
+
+    elif visual_type in ["animated_map", "timeline", "data_chart", "diagram"]:
+        manim_key = f"{visual_type}{scene.get('scene_id', '')}"
+        if manim_key in manim_clips:
+            return create_manim_clip(manim_clips[manim_key], duration, output_name, work_dir)
+
+    elif visual_type == "text_quote":
+        return create_text_quote_clip(scene, duration, width, height, config, output_name, work_dir)
+
+    elif visual_type == "title_card":
+        return create_title_card_clip(scene, duration, width, height, config, output_name, work_dir)
+
+    # For ken_burns without asset_ids, or fallback, create placeholder
+    # Generate placeholder image and apply Ken Burns
     scene_key = None
     for i, s in enumerate(script.get("scenes", [])):
         if s.get("scene_id") == scene.get("scene_id"):
@@ -291,37 +309,159 @@ def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, confi
     if not scene_key:
         scene_key = list(scene_images.keys())[0] if scene_images else None
 
-    if not scene_key or scene_key not in scene_images:
-        return None
+    if scene_key and scene_key in scene_images:
+        img_path = scene_images[scene_key]
+    else:
+        # Create placeholder image on the fly
+        img_path = create_placeholder_image(scene, work_dir / f"placeholder_{output_name}.jpg", config)
+        if not img_path:
+            return None
 
-    img_path = scene_images[scene_key]
-    output_path = work_dir / output_name
+    return create_ken_burns_clip(img_path, duration, width, height, output_name, work_dir)
+
+
+def create_ken_burns_clip(img_path: Path, duration: float, width: int, height: int, output_path: Path, work_dir: Path) -> Path:
+    """Create Ken Burns pan/zoom effect for a single scene using FFmpeg."""
+    if duration <= 0:
+        duration = 10
 
     # Ken Burns zoompan: slow zoom from 1.0 to 1.15 over duration
-    # Use explicit framerate for input and exact frame count for zoompan
     zoom_factor = 1.15
-    zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # per frame
-    total_frames = int(duration * 30)
+    zoom_speed = (1.15 - 1.0) / (duration * 30)  # per frame
 
-    # Use -framerate 30 for input to ensure 30 fps, and zoompan with exact frame count
-    # The zoompan filter with d=N generates exactly N frames
-    # The -t parameter ensures exact duration
+    # Use -framerate 30 for input to ensure 30 fps input
+    # zoompan d=N generates exactly N frames at given fps
+    # -t duration limits output duration exactly
+    temp_path = work_dir / f"temp_{duration}s.mp4"
+
     cmd = [
         "ffmpeg", "-y",
-        "-framerate", "30",          # Input at 30 fps
+        "-framerate", "30",
         "-loop", "1", "-i", str(img_path),
-        "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{1.15})':d={int(duration*30)}:s={width}x{height}:fps=30",
+        "-vf", f"zoompan=z='min(zoom+{1.15/(duration*30):.6f},{1.15})':d={int(duration*30)}:s={width}x{height}:fps=30",
         "-t", str(duration),
         "-c:v", "libx264", "-preset", "fast", "-crf", "18",
         "-pix_fmt", "yuv420p",
-        str(output_path),
+        str(temp_path),
     ]
 
     try:
+        # First pass: generate with slight over-duration
         subprocess.run(cmd, check=True, capture_output=True, timeout=120)
+
+        # Second pass: trim to exact duration
+        output_path = work_dir / f"kb_{duration}s.mp4"
+
+        cmd2 = [
+            "ffmpeg", "-y",
+            "-i", str(temp_path),
+            "-t", str(duration),
+            "-c", "copy",
+            str(output_path),
+        ]
+        subprocess.run(cmd2, check=True, capture_output=True, timeout=60)
+
+        # Cleanup temp file
+        temp_path.unlink(missing_ok=True)
         return output_path
     except subprocess.CalledProcessError as e:
         print(f"FFmpeg Ken Burns failed: {e.stderr.decode()}")
+        return None
+
+
+def create_manim_clip(manim_path: str, duration: float, output_name: str, work_dir: Path) -> Path:
+    """Trim manim clip to exact duration."""
+    output_path = Path(work_dir) / output_name
+    try:
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", manim_path,
+            "-t", str(duration),
+            "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            str(output_path),
+        ]
+        subprocess.run(cmd, check=True, capture_output=True, timeout=60)
+        return output_path
+    except subprocess.CalledProcessError as e:
+        print(f"FFmpeg manim trim failed: {e.stderr.decode()}")
+        return None
+
+
+def create_text_quote_clip(scene: dict, duration: float, width: int, height: int, config: dict, output_name: str, work_dir: Path) -> Path:
+    """Create text quote clip with simple text overlay."""
+    output_path = Path(work_dir) / output_name
+    text = scene.get("narration", "")[:200]
+    bg_color = _c(config, "visual_style.colors.neutral", "#F5F0E8")
+    fg_color = _c(config, "visual_style.colors.dark", "#3D3D3D")
+
+    def hex_to_rgb(hex_color: str):
+        hex_color = hex_color.lstrip('#')
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
+
+    txt = TextClip(
+        text=text,
+        font_size=48,
+        color=fg_color,
+        font=_c(config, "visual_style.fonts.body", "DejaVu Sans"),
+        method="label",
+        size=(width * 0.8, None),
+    ).with_duration(duration).with_position("center")
+
+    final = CompositeVideoClip([bg, txt])
+    try:
+        final.write_videofile(
+            str(output_path),
+            fps=30, codec="libx264", preset="fast", crf=18,
+            audio_codec="aac", audio_bitrate="192k",
+            threads=2, ffmpeg_params=["-pix_fmt", "yuv420p"]
+        )
+        return output_path
+    except Exception as e:
+        print(f"Text quote clip failed: {e}")
+        return None
+
+
+def create_title_card_clip(scene: dict, duration: float, width: int, height: int, config: dict, output_name: str, work_dir: Path) -> Path:
+    """Create title card clip."""
+    output_path = Path(work_dir) / output_name
+    text = scene.get("narration", scene.get("visual_prompt", "Title"))[:100]
+    bg_color = _c(config, "visual_style.colors.primary", "#1B2A4A")
+    fg_color = _c(config, "visual_style.colors.accent", "#FFD700")
+
+    def hex_to_rgb(hex_color: str):
+        hex_color = hex_color.lstrip('#')
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
+    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
+
+    try:
+        title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 72)
+    except:
+        title_font = ImageFont.load_default()
+
+    txt = TextClip(
+        text=text,
+        font_size=60,
+        color=hex_to_rgb(fg_color),
+        font=_c(config, "visual_style.fonts.title", "DejaVu Sans Bold"),
+        method="caption",
+        size=(width * 0.8, None),
+    ).with_duration(duration).with_position("center")
+
+    final = CompositeVideoClip([bg, txt])
+    try:
+        final.write_videofile(
+            str(output_path),
+            fps=30, codec="libx264", preset="fast", crf=18,
+            audio_codec="aac", audio_bitrate="192k",
+            threads=2, ffmpeg_params=["-pix_fmt", "yuv420p"]
+        )
+        return output_path
+    except Exception as e:
+        print(f"Title card clip failed: {e}")
         return None
 
 
