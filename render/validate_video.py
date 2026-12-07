@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """
 Video Validation for LONG_VIDEO_AUTOMATION.
