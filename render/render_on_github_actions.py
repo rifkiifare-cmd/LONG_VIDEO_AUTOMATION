@@ -563,16 +563,31 @@ def create_title_card_clip(scene: dict, duration: float, width: int, height: int
 
     bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
 
+    # Use a font that's available on the system (fallback to default if not found)
+    font_paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+    ]
+    font_path = None
+    for fp in font_paths:
+        if Path(fp).exists():
+            font_path = fp
+            break
+
     try:
-        title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 72)
+        if font_path:
+            title_font = ImageFont.truetype(font_path, 72)
+        else:
+            title_font = ImageFont.load_default()
     except:
         title_font = ImageFont.load_default()
 
     txt = TextClip(
         text=text,
         font_size=60,
-        color=hex_to_rgb(fg_color),
-        font=_c(config, "visual_style.fonts.title", "DejaVu Sans Bold"),
+        color=fg_color,  # Pass hex string directly
+        font=font_path,  # Use file path if found
         method="caption",
         size=(width * 0.8, None),
     ).with_duration(duration).with_position("center")
