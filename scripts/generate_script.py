@@ -8,6 +8,7 @@ with 25 narrated segments and Wikipedia/Wikimedia search queries.
 from __future__ import annotations
 import json
 import os
+import random
 import sys
 import textwrap
 from pathlib import Path
@@ -72,49 +73,69 @@ def build_research_context(research: dict) -> str:
 
 
 def call_llm_for_script(research_context: str, config) -> dict | None:
-    """Call Google Gemini 3 Flash API via google-genai SDK with dynamic model selection."""
+    """Call Google Gemini 3 Flash API via google-genai SDK with split generation."""
     provider = getattr(config.llm, "provider", "gemini")
     temperature = getattr(config.llm, "temperature", 0.3)
     max_tokens = getattr(config.llm, "max_tokens", 8192)
     system_prompt = load_system_prompt(config)
 
-    user_prompt = f"""Generate a documentary script for the following historical topic.
-
-RESEARCH CONTEXT:
-{research_context}
-
-REQUIREMENTS:
-- ~8-10 minutes total narration (25 segments, ~24 seconds each)
-- 25 narrated segments (each ~24 seconds, visual change per segment)
-- 8-10 minute target duration (480-600 seconds)
-- MINIMUM 1500 words total (target 1500-2000) for 8+ minute runtime at ~150 wpm
-- Output MUST be valid JSON matching the exact schema in system prompt
-- Every factual claim must be traceable to research context
-- No invented quotes, dialogue, or specific numbers not in research
-- Use present tense narration where possible
-- Include [PAUSE] and [BEAT] pacing cues
-- Each segment MUST include a "wikimedia_query" field for fetching historical images from Wikipedia/Wikimedia Commons
-
-Return ONLY the JSON object, no markdown formatting."""
-
     if provider != "gemini":
         print(f"Only 'gemini' provider supported, got: {provider}", file=sys.stderr)
         return None
 
-    result = call_gemini_flash(system_prompt, user_prompt, temperature, max_tokens)
-    if result is not None:
-        return result
+    # Split generation into 2 calls to prevent 503 overload
+    # Call 1: Generate title, description, tags, sources, and Segments 1-13
+    print("Generating script Part 1 (Segments 1-13)...")
+    part1 = call_gemini_flash_split(
+        system_prompt=system_prompt,
+        research_context=research_context,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        part=1,
+        previous_segments=None,
+    )
+    if not part1:
+        print("ERROR: Part 1 generation failed", file=sys.stderr)
+        return None
 
-    # LLM failed - do NOT fall back to programmatic scripts
-    print("ERROR: LLM generation failed and no fallback allowed", file=sys.stderr)
-    return None
+    # Call 2: Generate Segments 14-25 with context from Part 1
+    print("Generating script Part 2 (Segments 14-25)...")
+    part2 = call_gemini_flash_split(
+        system_prompt=system_prompt,
+        research_context=research_context,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        part=2,
+        previous_segments=part1.get("segments", []),
+    )
+    if not part2:
+        print("ERROR: Part 2 generation failed", file=sys.stderr)
+        return None
+
+    # Merge both parts
+    merged_script = merge_script_parts(part1, part2)
+
+    # Validate merged script
+    validation = validate_script(merged_script, config)
+    if not validation["valid"]:
+        print(f"WARNING: Merged script validation warnings: {validation['warnings']}")
+
+    return merged_script
 
 
-def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
-    """Call Google Gemini Flash API via google-genai SDK with dynamic model selection and exponential backoff retry."""
+def call_gemini_flash_split(
+    system_prompt: str,
+    research_context: str,
+    temperature: float,
+    max_tokens: int,
+    part: int,
+    previous_segments: list | None,
+) -> dict | None:
+    """Call Gemini for a specific part of the script (1 or 2)."""
     from google import genai
     from google.genai import types
     import time
+    import random
 
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
@@ -123,38 +144,65 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
 
     client = genai.Client(api_key=api_key)
 
-    # Dynamically pick the latest available flash models
-    flash_models = []
-    try:
-        for model in client.models.list():
-            name = model.name.lower()
-            if name.startswith("models/"):
-                name = name[7:]
-            if "flash" in name and ("3" in name or "preview" in name or "2.5" in name or "2.0" in name or "1.5" in name):
-                flash_models.append(name)
-    except Exception:
-        pass
-
-    # Define model fallback chain: prioritize gemini-3.5-flash-lite, then gemini-3.5-flash
+    # Only use active models: gemini-3.5-flash-lite (primary), gemini-3.5-flash (secondary)
     model_fallback_chain = [
         "gemini-3.5-flash-lite",
-        "gemini-3.5-flash-preview",
         "gemini-3.5-flash",
+        "gemini-3.5-flash-preview",
         "gemini-3.5-flash-latest",
-        "gemini-2.5-flash-preview",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-1.5-flash",
-        "gemini-1.5-flash-latest",
     ]
-    # Filter to only available models
-    available_models = [m for m in model_fallback_chain if m in flash_models]
-    if not available_models and flash_models:
-        available_models = flash_models
-    if not available_models:
-        available_models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]  # Last resort
 
-    # Define JSON schema for structured output (defined once, reused across retries)
+    # Build user prompt based on part
+    if part == 1:
+        user_prompt = f"""Generate the FIRST HALF of a documentary script (Segments 1-13) for the following historical topic.
+
+RESEARCH CONTEXT:
+{research_context}
+
+REQUIREMENTS:
+- Generate title, description, tags, sources, AND segments 1-13 only
+- ~8-10 minutes total narration target (this part: ~4-5 minutes, ~850-1000 words)
+- 13 narrated segments (each ~24 seconds, visual change per segment)
+- Output MUST be valid JSON matching the exact schema in system prompt
+- Every factual claim must be traceable to research context
+- No invented quotes, dialogue, or specific numbers not in research
+- Use present tense narration where possible
+- Include [PAUSE] and [BEAT] pacing cues
+- Each segment MUST include a "wikimedia_query" field for fetching historical images from Wikipedia/Wikimedia Commons
+- For this part, the last segment (13) should end at a natural narrative break (end of an act)
+
+Return ONLY the JSON object with these fields: title, description, estimated_duration_seconds, word_count, segments (13 items), tags, sources. No markdown formatting."""
+    else:
+        # Build context from previous segments
+        prev_context = "\n".join([
+            f"Segment {s['segment_id']}: {s['narration'][:150]}... (ends at {s['end_time']:.1f}s)"
+            for s in previous_segments
+        ])
+        user_prompt = f"""Generate the SECOND HALF of a documentary script (Segments 14-25) for the following historical topic.
+
+RESEARCH CONTEXT:
+{research_context}
+
+PREVIOUS SEGMENTS CONTEXT (Segments 1-13):
+{prev_context}
+
+REQUIREMENTS:
+- Generate Segments 14-25 ONLY (continuing from where segment 13 ended)
+- ~8-10 minutes total narration target (this part: ~4-5 minutes, ~850-1000 words)
+- 12 narrated segments (each ~24 seconds, visual change per segment)
+- Segment IDs MUST be 14 through 25
+- Start times must continue from segment 13's end time
+- Output MUST be valid JSON matching the exact schema in system prompt
+- Every factual claim must be traceable to research context
+- No invented quotes, dialogue, or specific numbers not in research
+- Use present tense narration where possible
+- Include [PAUSE] and [BEAT] pacing cues
+- Each segment MUST include a "wikimedia_query" field for fetching historical images from Wikipedia/Wikimedia Commons
+- Conclude the documentary with Legacy/Aftermath themes
+
+Return ONLY the JSON object with these fields: segments (12 items, segment_id 14-25). No markdown formatting."""
+
+    # Schema for Part 1 (full script structure)
     segment_schema = types.Schema(
         type=types.Type.OBJECT,
         properties={
@@ -172,29 +220,39 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         required=["segment_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "wikimedia_query", "transition", "music_mood", "subtitle_text"],
     )
 
-    script_schema = types.Schema(
-        type=types.Type.OBJECT,
-        properties={
-            "title": types.Schema(type=types.Type.STRING),
-            "description": types.Schema(type=types.Type.STRING),
-            "estimated_duration_seconds": types.Schema(type=types.Type.INTEGER),
-            "word_count": types.Schema(type=types.Type.INTEGER),
-            "segments": types.Schema(type=types.Type.ARRAY, items=segment_schema),
-            "tags": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
-            "sources": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
-        },
-        required=["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"],
-    )
+    if part == 1:
+        response_schema = types.Schema(
+            type=types.Type.OBJECT,
+            properties={
+                "title": types.Schema(type=types.Type.STRING),
+                "description": types.Schema(type=types.Type.STRING),
+                "estimated_duration_seconds": types.Schema(type=types.Type.INTEGER),
+                "word_count": types.Schema(type=types.Type.INTEGER),
+                "segments": types.Schema(type=types.Type.ARRAY, items=segment_schema),
+                "tags": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
+                "sources": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
+            },
+            required=["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"],
+        )
+    else:
+        # Part 2 only returns segments
+        response_schema = types.Schema(
+            type=types.Type.OBJECT,
+            properties={
+                "segments": types.Schema(type=types.Type.ARRAY, items=segment_schema),
+            },
+            required=["segments"],
+        )
 
-    # Retry configuration
-    max_retries = 4
-    base_wait = 10  # seconds: 10s, 20s, 40s, 80s
+    # Retry configuration: 6 retries with jittered backoff (15s, 30s, 45s, 60s, 90s, 120s)
+    max_retries = 6
+    base_wait = 15
     retryable_errors = ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
 
     last_error = None
 
-    for model_idx, model_name in enumerate(available_models):
-        print(f"Trying model: {model_name} (attempt {model_idx + 1}/{len(available_models)})")
+    for model_idx, model_name in enumerate(model_fallback_chain):
+        print(f"Trying model: {model_name} (Part {part}, attempt {model_idx + 1}/{len(model_fallback_chain)})")
 
         for attempt in range(max_retries):
             try:
@@ -206,7 +264,7 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
                         temperature=temperature,
                         max_output_tokens=max_tokens,
                         response_mime_type="application/json",
-                        response_schema=script_schema,
+                        response_schema=response_schema,
                     ),
                 )
 
@@ -222,42 +280,82 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
 
                     try:
                         result = json.loads(text)
-                        print(f"Success with model: {model_name}")
+                        print(f"Success with model: {model_name} (Part {part})")
                         return result
                     except json.JSONDecodeError as e:
                         print(f"JSON parse error with {model_name}: {e}", file=sys.stderr)
                         print(f"Raw response (first 500 chars): {text[:500]}", file=sys.stderr)
-                        # Don't retry JSON parse errors - try next model
                         break
 
-                # Empty response - retry
                 last_error = "Empty response from API"
 
             except Exception as e:
                 error_str = str(e)
                 last_error = error_str
-                print(f"Attempt {attempt + 1}/{max_retries} failed for {model_name}: {error_str}")
+                print(f"Part {part} Attempt {attempt + 1}/{max_retries} failed for {model_name}: {error_str}")
 
-                # Check if error is retryable (503, 429, UNAVAILABLE, RESOURCE_EXHAUSTED)
                 is_retryable = any(code in error_str for code in retryable_errors)
 
                 if is_retryable and attempt < max_retries - 1:
-                    wait_time = base_wait * (2 ** attempt)  # 10s, 20s, 40s, 80s
-                    print(f"Retryable error ({model_name}), waiting {wait_time}s before retry {attempt + 2}/{max_retries}...")
+                    # Jittered backoff: base + random jitter
+                    wait_time = base_wait * (attempt + 1) + random.uniform(0, 5)
+                    wait_time = min(wait_time, 120)  # Cap at 120s
+                    print(f"Retryable error ({model_name}), waiting {wait_time:.1f}s before retry {attempt + 2}/{max_retries}...")
                     time.sleep(wait_time)
                     continue
                 elif is_retryable and attempt == max_retries - 1:
-                    print(f"Max retries ({max_retries}) reached for {model_name}. Trying next model in fallback chain...")
-                    break  # Try next model
+                    print(f"Max retries ({max_retries}) reached for {model_name}. Trying next model...")
+                    break
                 else:
-                    # Non-retryable error - try next model immediately
                     print(f"Non-retryable error for {model_name}, trying next model...")
                     break
 
-        # If we exhausted retries for this model, continue to next model in fallback chain
-
-    print(f"All models exhausted. Last error: {last_error}", file=sys.stderr)
+    print(f"All models exhausted for Part {part}. Last error: {last_error}", file=sys.stderr)
     return None
+
+
+def merge_script_parts(part1: dict, part2: dict) -> dict:
+    """Merge Part 1 and Part 2 into a complete 25-segment script."""
+    merged = {
+        "title": part1.get("title", ""),
+        "description": part1.get("description", ""),
+        "estimated_duration_seconds": part1.get("estimated_duration_seconds", 600),
+        "word_count": part1.get("word_count", 0),
+        "segments": [],
+        "tags": part1.get("tags", []),
+        "sources": part1.get("sources", []),
+    }
+
+    # Add Part 1 segments (1-13)
+    part1_segments = part1.get("segments", [])
+    merged["segments"].extend(part1_segments)
+
+    # Add Part 2 segments (14-25) - need to adjust segment_ids and timing
+    part2_segments = part2.get("segments", [])
+    if part1_segments:
+        last_end = part1_segments[-1].get("end_time", 312.0)  # 13 * 24 = 312
+    else:
+        last_end = 0
+
+    for i, seg in enumerate(part2_segments):
+        # Ensure correct segment_id (14-25)
+        seg["segment_id"] = 14 + i
+        # Adjust timing to continue from Part 1
+        duration = seg.get("end_time", 0) - seg.get("start_time", 0)
+        if duration <= 0:
+            duration = 24.0
+        seg["start_time"] = last_end + (i * duration)
+        seg["end_time"] = seg["start_time"] + duration
+        merged["segments"].append(seg)
+
+    # Recalculate total word count and duration
+    total_words = sum(len(s.get("narration", "").split()) for s in merged["segments"])
+    merged["word_count"] = total_words
+
+    if merged["segments"]:
+        merged["estimated_duration_seconds"] = merged["segments"][-1].get("end_time", 600)
+
+    return merged
 
 
 def load_system_prompt(config) -> str:
