@@ -236,13 +236,16 @@ def generate_script_from_research(research_context: str, config) -> dict:
     for page in wiki_pages[:10]:
         base_queries.append(page.replace("_", " "))
 
-    # Distribute sentences across segments, calculating duration from word count
+    # Distribute ALL raw text across segments proportionally
+    # Combine all sentences into one text, then split into target_segments chunks
+    all_text = " ".join(sentences)
+    all_words = all_text.split()
+    total_words = len(all_words)
+    words_per_segment = max(total_words // target_segments, 50)  # At least 50 words per segment
+
     segments = []
     current_time = 0.0
-
-    # Ensure we have enough sentences by repeating if needed
-    if len(sentences) < target_segments:
-        sentences = sentences * (target_segments // len(sentences) + 1)
+    word_idx = 0
 
     for i in range(target_segments):
         segment_id = i + 1
@@ -252,9 +255,18 @@ def generate_script_from_research(research_context: str, config) -> dict:
         transition = transitions[i % len(transitions)]
         mood = moods[i % len(moods)]
 
-        # Get narration sentence(s) for this segment
-        sentence_idx = i % len(sentences) if sentences else 0
-        narration = sentences[sentence_idx] if sentences else f"Scene {segment_id} about {topic}."
+        # Get words for this segment
+        segment_words = all_words[word_idx:word_idx + words_per_segment]
+        if len(segment_words) < 30 and word_idx < total_words:
+            # Take remaining words for last segments
+            segment_words = all_words[word_idx:]
+        narration = " ".join(segment_words)
+        word_idx += words_per_segment
+
+        if not narration.strip():
+            narration = f"Scene {segment_id} about {topic}."
+
+        # Add pacing cues
         if i % 5 == 0:
             narration += " [PAUSE]"
         elif i % 7 == 0:
@@ -262,7 +274,9 @@ def generate_script_from_research(research_context: str, config) -> dict:
 
         # Calculate segment duration based on word count (2.5 words/second)
         word_count = len(narration.split())
-        segment_duration = max(word_count / words_per_second, 8.0)  # Minimum 8 seconds
+        segment_duration = max(word_count / words_per_second, 12.0)  # Minimum 12 seconds
+        # Cap at reasonable max
+        segment_duration = min(segment_duration, 35.0)
         end_time = round(current_time + segment_duration, 1)
 
         visual_prompt = f"Historical visualization for {topic}, segment {segment_id}"
@@ -292,6 +306,12 @@ def generate_script_from_research(research_context: str, config) -> dict:
         })
 
         current_time = end_time
+
+        # If we've used all words, fill remaining segments with summary
+        if word_idx >= total_words and i < target_segments - 1:
+            remaining_segments = target_segments - i - 1
+            words_per_remaining = max(len(all_words) // remaining_segments, 30)
+            # Don't break, continue with empty segments that will get filler
 
     total_duration = sum(s["end_time"] - s["start_time"] for s in segments)
     word_count = sum(len(s["narration"].split()) for s in segments)
