@@ -8,7 +8,7 @@
       "tags": [],
       "state": "rendering",
       "created_at": "2026-12-07T00:00:00.000000+00:00",
-      "updated_at": "2026-12-07T04:57:58.539612+00:00",
+      "updated_at": "2026-12-07T05:15:14.504702+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -484,46 +484,46 @@
           {
             "id": "img_08",
             "segment_id": 9,
-            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/hist_08_20c8e269711e.jpg",
-            "source": "wikimedia_commons",
-            "title": "Le siège de Constantinople (1453) by Jean Le Tavernier after 1455.jpg",
-            "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Le_si%C3%A8ge_de_Constantinople_%281453%29_by_Jean_Le_Tavernier_after_1455.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-            "width": 1210,
-            "height": 1788,
-            "is_fallback": false
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_08.jpg",
+            "source": "gradient_fallback",
+            "title": "Diagram related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
           },
           {
             "id": "img_09",
             "segment_id": 10,
-            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/hist_09_05e9f1eb8188.jpg",
-            "source": "wikimedia_commons",
-            "title": "Bellini, Gentile - Sultan Mehmet II.jpg",
-            "url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Bellini%2C_Gentile_-_Sultan_Mehmet_II.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-            "width": 3132,
-            "height": 4226,
-            "is_fallback": false
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_09.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 10",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
           },
           {
             "id": "img_10",
             "segment_id": 11,
-            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/hist_10_fac1b2f9c7b5.jpg",
-            "source": "wikimedia_commons",
-            "title": "Konstantinos XI Palaiologos fresco (edit).jpg",
-            "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Konstantinos_XI_Palaiologos_fresco_%28edit%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-            "width": 1219,
-            "height": 1474,
-            "is_fallback": false
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_10.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 11",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
           },
           {
             "id": "img_11",
             "segment_id": 12,
-            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/hist_11_c90455c6f5c8.jpg",
-            "source": "wikimedia_commons",
-            "title": "Theodosian Walls of Constantinople, Istanbul (24053561188).jpg",
-            "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Theodosian_Walls_of_Constantinople%2C_Istanbul_%2824053561188%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-            "width": 3203,
-            "height": 2121,
-            "is_fallback": false
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_11.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
           },
           {
             "id": "img_12",
