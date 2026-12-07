@@ -1,6 +1,120 @@
 {
-  "videos": [],
-  "topic_registry": [],
+  "videos": [
+    {
+      "video_id": "37b7d552",
+      "topic": "World War II: Attack on Pearl Harbor: The Imperial Japanese Navy carries out a surprise attack on the United States Pacific Fleet and its defending Army and Marine air forces at Pearl Harbor, Hawaii",
+      "title": "World War II: Attack on Pearl Harbor: The Imperial Japanese Navy carries out a surprise attack on the United States Pacific Fleet and its defending Army and Marine air forces at Pearl Harbor, Hawaii",
+      "description": "",
+      "tags": [],
+      "state": "discovered",
+      "created_at": "2026-12-07T07:12:20.881136+00:00",
+      "updated_at": "2026-12-07T07:12:20.883940+00:00",
+      "scheduled_publish_at": null,
+      "youtube_video_id": null,
+      "research_package": {
+        "topic": "World War II: Attack on Pearl Harbor: The Imperial Japanese Navy carries out a surprise attack on the United States Pacific Fleet and its defending Army and Marine air forces at Pearl Harbor, Hawaii",
+        "year": 1941,
+        "source": "wikipedia_on_this_day",
+        "date": "12-07",
+        "raw_text": "World War II: Attack on Pearl Harbor: The Imperial Japanese Navy carries out a surprise attack on the United States Pacific Fleet and its defending Army and Marine air forces at Pearl Harbor, Hawaii. (For Japan's near-simultaneous attacks on Eastern Hemisphere targets, see December 8.)",
+        "wikipedia_pages": [
+          "World_War_II",
+          "Attack_on_Pearl_Harbor",
+          "Imperial_Japanese_Navy",
+          "United_States_Pacific_Fleet",
+          "United_States_Army_Air_Forces",
+          "Naval_Station_Pearl_Harbor",
+          "Eastern_Hemisphere",
+          "December_8"
+        ],
+        "score": 1.0,
+        "topic_hash": "156dce4eb63135b3"
+      },
+      "script": null,
+      "assets": null,
+      "render_output": null,
+      "validation_result": null,
+      "upload_result": null,
+      "error": null,
+      "retry_count": 0,
+      "priority": 3
+    },
+    {
+      "video_id": "2f7cd3fd",
+      "topic": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T",
+      "title": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T",
+      "description": "",
+      "tags": [],
+      "state": "discovered",
+      "created_at": "2026-12-07T07:12:20.884433+00:00",
+      "updated_at": "2026-12-07T07:12:20.884886+00:00",
+      "scheduled_publish_at": null,
+      "youtube_video_id": null,
+      "research_package": {
+        "topic": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T",
+        "year": 1864,
+        "source": "wikipedia_on_this_day",
+        "date": "12-04",
+        "raw_text": "American Civil War: Sherman's March to the Sea: Union cavalry forces defeat Confederate cavalry in the Battle of Waynesboro, Georgia, opening the way for General William T. Sherman's army to approach the coast.",
+        "wikipedia_pages": [
+          "Sherman's_March_to_the_Sea",
+          "Union_(American_Civil_War)",
+          "Battle_of_Waynesboro,_Georgia",
+          "William_Tecumseh_Sherman"
+        ],
+        "score": 1.0,
+        "topic_hash": "d582af9aed21735c"
+      },
+      "script": null,
+      "assets": null,
+      "render_output": null,
+      "validation_result": null,
+      "upload_result": null,
+      "error": null,
+      "retry_count": 0,
+      "priority": 2
+    },
+    {
+      "video_id": "09448f35",
+      "topic": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
+      "title": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
+      "description": "",
+      "tags": [],
+      "state": "discovered",
+      "created_at": "2026-12-07T07:12:20.885356+00:00",
+      "updated_at": "2026-12-07T07:12:20.885879+00:00",
+      "scheduled_publish_at": null,
+      "youtube_video_id": null,
+      "research_package": {
+        "topic": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels",
+        "year": 1259,
+        "source": "wikipedia_on_this_day",
+        "date": "12-04",
+        "raw_text": "Kings Louis IX of France and Henry III of England agree to the Treaty of Paris, in which Henry renounces his claims to French-controlled territory on continental Europe (including Normandy) in exchange for Louis withdrawing his support for English rebels.",
+        "wikipedia_pages": [
+          "Louis_IX_of_France",
+          "Henry_III_of_England",
+          "Treaty_of_Paris_(1259)",
+          "Normandy"
+        ],
+        "score": 1.0,
+        "topic_hash": "b28991b3eb068b79"
+      },
+      "script": null,
+      "assets": null,
+      "render_output": null,
+      "validation_result": null,
+      "upload_result": null,
+      "error": null,
+      "retry_count": 0,
+      "priority": 1
+    }
+  ],
+  "topic_registry": [
+    "b28991b3eb068b79",
+    "d582af9aed21735c",
+    "156dce4eb63135b3"
+  ],
   "last_topic_check": null,
   "quota_used_today": 0,
   "quota_date": "2026-12-07"
