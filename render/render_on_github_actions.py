@@ -321,7 +321,9 @@ def validate_video(video_path: Path, config: dict) -> dict:
         return {"passed": False, "errors": errors}
 
     file_size = video_path.stat().st_size
-    if file_size < 10 * 1024 * 1024:
+    # Lower threshold for 8-10 min videos
+    min_file_size = 15 * 1024 * 1024 if target_duration <= 600 else 10 * 1024 * 1024
+    if file_size < min_file_size:
         errors.append(f"File size unusually small: {file_size / 1024 / 1024:.1f} MB")
 
     try:

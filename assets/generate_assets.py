@@ -158,6 +158,7 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
     Download verified high-res historical images from Wikipedia/Wikimedia Commons API.
     Uses the 'wikimedia_query' from each segment to search and fetch the best image.
     Falls back to clean dark gradient images if download fails.
+    Includes retry logic for rate limiting.
     """
     images_dir = asset_dir / "historical_images"
     images_dir.mkdir(exist_ok=True)
@@ -183,8 +184,8 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
             })
             continue
 
-        # Search Wikimedia Commons for the query
-        image_info = search_wikimedia_commons(query)
+        # Search Wikimedia Commons for the query (with retry)
+        image_info = search_wikimedia_commons_with_retry(query)
         if not image_info:
             # Create fallback gradient image
             fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
@@ -263,6 +264,21 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
 
     print(f"Prepared {len(downloaded)} images ({sum(1 for d in downloaded if not d['is_fallback'])} from Wikimedia, {sum(1 for d in downloaded if d['is_fallback'])} fallbacks)")
     return downloaded
+
+
+def search_wikimedia_commons_with_retry(query: str, max_retries: int = 3) -> dict | None:
+    """Search Wikimedia Commons API with retry logic for rate limiting."""
+    import time
+
+    for attempt in range(max_retries):
+        result = search_wikimedia_commons(query)
+        if result is not None:
+            return result
+        if attempt < max_retries - 1:
+            wait_time = 2 ** attempt  # 1s, 2s, 4s
+            print(f"Wikimedia search retry {attempt + 1}/{max_retries} after {wait_time}s...")
+            time.sleep(wait_time)
+    return None
 
 
 def search_wikimedia_commons(query: str) -> dict | None:
@@ -416,6 +432,9 @@ def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | N
     """Select and copy appropriate background music from local library."""
     music_config = _c(config, "assets.music", {})
     local_cache = Path(_c(config, "assets.music.local_cache", "assets/music"))
+
+    # Create music directory if it doesn't exist
+    local_cache.mkdir(parents=True, exist_ok=True)
 
     if not local_cache.exists():
         print(f"Music cache not found: {local_cache}")

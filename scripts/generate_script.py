@@ -191,10 +191,12 @@ def generate_script_from_research(research_context: str, config) -> dict:
     sentences = re.split(r'[.!?]+', raw_text)
     sentences = [s.strip() for s in sentences if s.strip() and len(s.strip()) > 20]
 
-    # Build script with 25-30 segments
+    # Build script with 25-30 segments, calculating durations based on word count
+    # Speech rate: ~150 words/minute = 2.5 words/second
     target_duration = getattr(config.video, "target_duration_seconds", 540)
+    words_per_second = 2.5
+    target_word_count = int(target_duration * words_per_second)  # ~1350 words for 540s
     target_segments = 28
-    segment_duration = target_duration / target_segments  # ~19-20 seconds each
 
     visual_types = ["ken_burns", "ken_burns", "ken_burns", "text_quote", "ken_burns",
                     "ken_burns", "map", "ken_burns", "diagram", "ken_burns",
@@ -205,12 +207,6 @@ def generate_script_from_research(research_context: str, config) -> dict:
 
     transitions = ["cross_dissolve", "ink_wipe", "map_route", "cut", "fade"] * 6
     moods = ["somber", "tense", "mysterious", "dramatic", "triumphant", "peaceful"] * 5
-
-    # Extract key entities from research for wikimedia queries
-    wikimedia_queries = []
-    for line in lines:
-        if "wikimedia_query" not in line.lower() and ":" in line and not line.startswith(("TOPIC:", "YEAR:", "SOURCE:", "RAW TEXT:", "WIKIPEDIA", "KEY ENTITIES", "CITATIONS")):
-            pass
 
     # Build wikimedia queries based on topic and key elements
     base_queries = [
@@ -240,25 +236,34 @@ def generate_script_from_research(research_context: str, config) -> dict:
     for page in wiki_pages[:10]:
         base_queries.append(page.replace("_", " "))
 
+    # Distribute sentences across segments, calculating duration from word count
     segments = []
     current_time = 0.0
+
+    # Ensure we have enough sentences by repeating if needed
+    if len(sentences) < target_segments:
+        sentences = sentences * (target_segments // len(sentences) + 1)
 
     for i in range(target_segments):
         segment_id = i + 1
         start_time = round(current_time, 1)
-        end_time = round(current_time + segment_duration, 1)
 
         visual_type = visual_types[i % len(visual_types)]
         transition = transitions[i % len(transitions)]
         mood = moods[i % len(moods)]
 
-        # Get narration sentence
+        # Get narration sentence(s) for this segment
         sentence_idx = i % len(sentences) if sentences else 0
         narration = sentences[sentence_idx] if sentences else f"Scene {segment_id} about {topic}."
         if i % 5 == 0:
             narration += " [PAUSE]"
         elif i % 7 == 0:
             narration += " [BEAT]"
+
+        # Calculate segment duration based on word count (2.5 words/second)
+        word_count = len(narration.split())
+        segment_duration = max(word_count / words_per_second, 8.0)  # Minimum 8 seconds
+        end_time = round(current_time + segment_duration, 1)
 
         visual_prompt = f"Historical visualization for {topic}, segment {segment_id}"
         if visual_type == "map":
