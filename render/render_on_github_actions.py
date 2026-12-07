@@ -298,14 +298,15 @@ def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, confi
     output_path = work_dir / output_name
 
     # Ken Burns zoompan: slow zoom from 1.0 to 1.15 over duration
+    # Use trim filter to ensure exact duration
     zoom_factor = 1.15
     zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # per frame
+    total_frames = int(duration * 30)
 
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-i", str(img_path),
-        "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{zoom_factor})':d={int(duration*30)}:s={width}x{height}:fps=30",
-        "-t", str(duration),
+        "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{zoom_factor})':d={int(duration*30)}:s={width}x{height}:fps=30,trim=start_frame=0:end_frame={total_frames},setpts=PTS-STARTPTS",
         "-c:v", "libx264", "-preset", "fast", "-crf", "18",
         "-pix_fmt", "yuv420p",
         str(output_path),
