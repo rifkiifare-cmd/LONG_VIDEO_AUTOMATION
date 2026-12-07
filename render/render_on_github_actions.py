@@ -68,8 +68,13 @@ def build_manim_script(script: dict, config: dict) -> str | None:
         visual_type = scene.get("visual_type", "")
         scene_id = scene.get("scene_id", 0)
 
+        # Handle visual_prompt being either dict or string
+        visual_prompt = scene.get("visual_prompt", {})
+        if isinstance(visual_prompt, str):
+            visual_prompt = {}
+
         if visual_type == "animated_map":
-            coords = scene.get("visual_prompt", {}).get("coordinates", [])
+            coords = visual_prompt.get("coordinates", [])
             if coords:
                 manim_scenes.append(f"""
 class MapScene{scene_id}(Scene):
@@ -83,7 +88,7 @@ class MapScene{scene_id}(Scene):
 """)
 
         elif visual_type == "timeline":
-            events = scene.get("visual_prompt", {}).get("events", [])
+            events = visual_prompt.get("events", [])
             if events:
                 manim_scenes.append(f"""
 class TimelineScene{scene_id}(Scene):
@@ -99,7 +104,7 @@ class TimelineScene{scene_id}(Scene):
 """)
 
         elif visual_type == "data_chart":
-            data = scene.get("visual_prompt", {}).get("data", [])
+            data = visual_prompt.get("data", [])
             if data:
                 manim_scenes.append(f"""
 class ChartScene{scene_id}(Scene):
