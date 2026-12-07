@@ -799,6 +799,17 @@ def create_placeholder_thumbnail(thumbnail_path: Path, script: dict, config: dic
     print(f"Generated placeholder thumbnail: {thumbnail_path}")
 
 
+def find_asset_image(asset_id: str, assets: dict, work_dir: Path) -> Path | None:
+    """Find local path for asset image."""
+    if asset_id in assets:
+        return Path(assets[asset_id])
+    for ext in [".jpg", ".png", ".webp"]:
+        p = work_dir / f"{asset_id}{ext}"
+        if p.exists():
+            return p
+    return None
+
+
 if __name__ == "__main__":
     import yaml
     config_path = Path(__file__).parent.parent / "config" / "settings.yaml"
