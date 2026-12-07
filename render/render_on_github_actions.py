@@ -20,6 +20,118 @@ from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
 
+def generate_manim_scenes(script: dict, work_dir: Path, config: dict) -> dict:
+    """Generate Manim animated scenes (maps, timelines, charts) as MP4 clips."""
+    manim_clips = {}
+    manim_dir = work_dir / "manim"
+    manim_dir.mkdir(exist_ok=True)
+
+    manim_script = build_manim_script(script, config)
+    if not manim_script:
+        return {}
+
+    script_path = work_dir / "manim_scenes.py"
+    script_path.write_text(manim_script)
+
+    cmd = [
+        "python", "-m", "manim", "render", str(script_path),
+        "-qh",  # high quality
+        "--fps", "30",
+        "--resolution", "1920,1080",
+        "--media_dir", str(manim_dir),
+        "-v", "WARNING",
+    ]
+
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        if result.returncode != 0:
+            print(f"Manim render warning: {result.stderr}")
+        else:
+            print("Manim scenes rendered successfully")
+    except subprocess.TimeoutExpired:
+        print("Manim render timeout")
+    except Exception as e:
+        print(f"Manim render error: {e}")
+
+    for mp4_file in manim_dir.rglob("*.mp4"):
+        scene_name = mp4_file.stem
+        manim_clips[scene_name] = str(mp4_file)
+
+    return manim_clips
+
+
+def build_manim_script(script: dict, config: dict) -> str | None:
+    """Build a Manim script containing all animated scenes."""
+    manim_scenes = []
+
+    for scene in script.get("scenes", []):
+        visual_type = scene.get("visual_type", "")
+        scene_id = scene.get("scene_id", 0)
+
+        if visual_type == "animated_map":
+            coords = scene.get("visual_prompt", {}).get("coordinates", [])
+            if coords:
+                manim_scenes.append(f"""
+class MapScene{scene_id}(Scene):
+    def construct(self):
+        points = {coords}
+        dots = [Dot(point=np.array([lat, lon, 0])) for lat, lon in points]
+        path = VMobject()
+        path.set_points_smoothly([d.get_center() for d in dots])
+        self.play(Create(path), run_time=8)
+        self.wait(2)
+""")
+
+        elif visual_type == "timeline":
+            events = scene.get("visual_prompt", {}).get("events", [])
+            if events:
+                manim_scenes.append(f"""
+class TimelineScene{scene_id}(Scene):
+    def construct(self):
+        timeline = NumberLine(x_range=[0, {len(events)}, 1], length=14)
+        dots = []
+        for i, event in enumerate({events}):
+            dot = Dot(timeline.number_to_point(i))
+            label = Text(event["label"], font_size=24).next_to(dot, UP)
+            dots.append(VGroup(dot, label))
+        self.play(Create(timeline), *[FadeIn(d) for d in dots], run_time=10)
+        self.wait(2)
+""")
+
+        elif visual_type == "data_chart":
+            data = scene.get("visual_prompt", {}).get("data", [])
+            if data:
+                manim_scenes.append(f"""
+class ChartScene{scene_id}(Scene):
+    def construct(self):
+        chart = BarChart(
+            values={data},
+            bar_names=[str(i) for i in range(len({data}))],
+            y_range=[0, max({data})*1.2, max({data})/5],
+            x_length=10, y_length=6
+        )
+        self.play(Create(chart), run_time=8)
+        self.wait(2)
+""")
+
+        elif visual_type == "diagram":
+            manim_scenes.append(f"""
+class DiagramScene{scene_id}(Scene):
+    def construct(self):
+        self.wait(3)
+""")
+
+    if not manim_scenes:
+        return None
+
+    return f"""
+from manim import *
+import numpy as np
+
+{"".join(manim_scenes)}
+"""
+
+
 def _c(config, path: str, default=None):
     """Access nested config attributes using dot notation (e.g., 'tts.voices')."""
     try:
