@@ -170,9 +170,10 @@ def upload_video(video, config, state_manager):
 
 
 def run_full_pipeline(video, config, state_manager):
-    """Run all pipeline phases for a single video sequentially."""
+    """Run all pipeline phases for a single video sequentially.
+    Always starts from the beginning to ensure all assets are generated fresh.
+    """
     video_id = video.video_id
-    current_state = video.state
 
     # Define phase order
     phase_order = [
@@ -184,31 +185,9 @@ def run_full_pipeline(video, config, state_manager):
         ("upload", "validation_passed", "upload_complete"),
     ]
 
-    # Find starting phase based on current state
-    start_idx = 0
-    for i, (phase, from_state, _) in enumerate(PHASE_TRANSITIONS.values()):
-        if video.state == list(PHASE_TRANSITIONS.keys())[i].replace("_", "_").upper():
-            pass  # This is complex, let's use a simpler approach
-
-    # Simpler: map states to phase indices
-    # Include processing states to resume from interrupted phases
-    state_to_phase_idx = {
-        "discovered": 0,
-        "researching": 0,
-        "research_complete": 1,
-        "scripting": 1,
-        "script_complete": 2,
-        "generating_assets": 2,
-        "assets_complete": 3,
-        "rendering": 3,
-        "render_complete": 4,
-        "validating": 4,
-        "validation_passed": 5,
-        "uploading": 5,
-    }
-
+    # Always start from the beginning for full_pipeline to ensure all assets are generated fresh
     phase_names = ["research", "script", "assets", "render", "validate", "upload"]
-    start_idx = state_to_phase_idx.get(video.state, 0)
+    start_idx = 0
 
     print(f"Starting full pipeline for video {video_id} from phase index {start_idx} ({phase_names[start_idx]})")
 
