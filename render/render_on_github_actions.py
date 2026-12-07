@@ -64,7 +64,7 @@ def render_video_github_actions(video, config, state_manager):
         scene_clips = []
         for i, scene in enumerate(script.get("scenes", [])):
             clip_path = create_ken_burns_clip(
-                scene, scene_images, work_dir, config, f"scene_{i:03d}.mp4"
+                scene, scene_images, work_dir, config, f"scene_{i:03d}.mp4", script
             )
             if clip_path and clip_path.exists():
                 scene_clips.append(str(clip_path))
@@ -271,7 +271,7 @@ def create_placeholder_image(scene: dict, output_path: Path, config: dict) -> Pa
     return output_path
 
 
-def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, config: dict, output_name: str) -> Path:
+def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, config: dict, output_name: str, script: dict) -> Path:
     """Create Ken Burns pan/zoom effect for a single scene using FFmpeg."""
     visual_type = scene.get("visual_type", "ken_burns")
     duration = scene.get("end_time", 10) - scene.get("start_time", 0)
