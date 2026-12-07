@@ -113,7 +113,7 @@ def repair_json(text: str) -> str:
     """Attempt to repair common JSON issues from LLM output."""
     import re
 
-    # Remove markdown code fences if present (should be handled before but just in case)
+    # Remove markdown code fences if present
     text = text.strip()
     if text.startswith("```json"):
         text = text[7:]
@@ -123,26 +123,36 @@ def repair_json(text: str) -> str:
         text = text[:-3]
     text = text.strip()
 
-    # Fix unquoted property names - more robust pattern
-    # Matches: whitespace, property_name (word chars), whitespace, colon
-    # But not if already quoted or inside a string value
+    # Fix unquoted property names
     def fix_unquoted_keys(match):
         prefix = match.group(1)
         key = match.group(2)
         suffix = match.group(3)
-        # Don't fix if key is already a known JSON literal or value
         if key.lower() in ('true', 'false', 'null'):
             return match.group(0)
         return f'{prefix}"{key}"{suffix}:'
 
-    # Apply fix for unquoted keys at start of line or after { or ,
     text = re.sub(r'(^|[{,])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:', fix_unquoted_keys, text, flags=re.MULTILINE)
 
-    # Fix trailing commas in objects and arrays
+    # Fix trailing commas
     text = re.sub(r',(\s*[}\]])', r'\1', text)
 
-    # Fix missing commas between array/object elements (common issue)
+    # Fix missing commas between elements
     text = re.sub(r'(["\}\]\d])\s*\n\s*(["{\[])', r'\1,\n\2', text)
+
+    # Fix unterminated strings - find strings that don't end with quote before } or , or ]
+    # This is a best-effort fix for truncated/broken strings
+    def fix_unterminated_strings(match):
+        prefix = match.group(1)
+        content = match.group(2)
+        suffix = match.group(3)
+        # If content doesn't end with quote and isn't already escaped, add closing quote
+        if content and not content.endswith('"') and not content.endswith('\\"'):
+            return f'{prefix}{content}"{suffix}'
+        return match.group(0)
+
+    # Pattern: "key": "value without closing quote followed by }, ], or ,
+    text = re.sub(r'(":[^"]*?)([^"\\](?:\\.[^"\\]*)?)(\s*[}\]])', fix_unterminated_strings, text)
 
     # Ensure the text starts with { and ends with }
     text = text.strip()

@@ -73,6 +73,16 @@ Each segment MUST include a "wikimedia_query" field with a specific search query
 - "King John of England portrait"
 - "Runnymede meadow aerial view"
 
+### JSON Formatting Rules (CRITICAL - Output MUST be valid JSON)
+- **Escape all double quotes** inside string values as `\"`
+- **Escape backslashes** as `\\`
+- **No trailing commas** after last element in arrays/objects
+- **All property names must be double-quoted**
+- **All string values must be double-quoted**
+- **No comments** in JSON output
+- **No markdown code fences** - output raw JSON only
+- **Narration text may contain [PAUSE] and [BEAT]** but NO unescaped double quotes
+
 ### Fact Discipline
 - **Never invent** quotes, dialogue, or specific numbers not in research
 - **Attribute** contested claims ("According to British records...")
