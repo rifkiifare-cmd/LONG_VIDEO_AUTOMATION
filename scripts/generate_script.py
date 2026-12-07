@@ -217,6 +217,38 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
 
         print(f"Using Gemini model: {model_name}")
 
+        # Define JSON schema for structured output
+        segment_schema = types.Schema(
+            type=types.Type.OBJECT,
+            properties={
+                "segment_id": types.Schema(type=types.Type.INTEGER),
+                "start_time": types.Schema(type=types.Type.NUMBER),
+                "end_time": types.Schema(type=types.Type.NUMBER),
+                "narration": types.Schema(type=types.Type.STRING),
+                "visual_type": types.Schema(type=types.Type.STRING, enum=["ken_burns", "text_quote", "title_card", "map", "diagram"]),
+                "visual_prompt": types.Schema(type=types.Type.STRING),
+                "wikimedia_query": types.Schema(type=types.Type.STRING),
+                "transition": types.Schema(type=types.Type.STRING, enum=["cross_dissolve", "ink_wipe", "map_route", "cut", "fade"]),
+                "music_mood": types.Schema(type=types.Type.STRING, enum=["somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"]),
+                "subtitle_text": types.Schema(type=types.Type.STRING),
+            },
+            required=["segment_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "wikimedia_query", "transition", "music_mood", "subtitle_text"],
+        )
+
+        script_schema = types.Schema(
+            type=types.Type.OBJECT,
+            properties={
+                "title": types.Schema(type=types.Type.STRING),
+                "description": types.Schema(type=types.Type.STRING),
+                "estimated_duration_seconds": types.Schema(type=types.Type.INTEGER),
+                "word_count": types.Schema(type=types.Type.INTEGER),
+                "segments": types.Schema(type=types.Type.ARRAY, items=segment_schema),
+                "tags": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
+                "sources": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
+            },
+            required=["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"],
+        )
+
         response = client.models.generate_content(
             model=model_name,
             contents=user_prompt,
@@ -225,11 +257,12 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
                 temperature=temperature,
                 max_output_tokens=max_tokens,
                 response_mime_type="application/json",
+                response_schema=script_schema,
             ),
         )
 
         if response.text:
-            # Robust JSON parsing - handle common LLM JSON issues
+            # With response_schema, the output should be valid JSON
             text = response.text.strip()
             # Remove markdown code fences if present
             if text.startswith("```json"):
@@ -240,18 +273,11 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
                 text = text[:-3]
             text = text.strip()
 
-            # Try parsing directly first
             try:
                 return json.loads(text)
             except json.JSONDecodeError as e:
-                print(f"JSON parse error, attempting repair: {e}", file=sys.stderr)
-                # Try to fix common issues
-                repaired = repair_json(text)
-                try:
-                    return json.loads(repaired)
-                except json.JSONDecodeError as e2:
-                    print(f"JSON repair failed: {e2}", file=sys.stderr)
-                    print(f"Raw response (first 500 chars): {text[:500]}", file=sys.stderr)
+                print(f"JSON parse error even with schema: {e}", file=sys.stderr)
+                print(f"Raw response (first 500 chars): {text[:500]}", file=sys.stderr)
         return None
 
     except Exception as e:
