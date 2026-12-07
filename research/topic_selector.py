@@ -184,10 +184,10 @@ Return only a number between 0.0 and 1.0."""
                 name = model.name.lower()
                 if name.startswith("models/"):
                     name = name[7:]
-                if "flash" in name and ("2.5" in name or "2.0" in name or "1.5" in name):
+                if "flash" in name and ("3" in name or "2.5" in name or "2.0" in name or "1.5" in name):
                     flash_models.append(name)
 
-            preferred = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest"]
+            preferred = ["gemini-3.5-flash-lite", "gemini-3.5-flash-preview", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest"]
             model_name = "gemini-1.5-flash"
             for m in preferred:
                 if m in flash_models:
@@ -441,10 +441,10 @@ async def do_deep_research(topic: str, user_agent: str, gemini_api_key: str | No
                 name = model.name.lower()
                 if name.startswith("models/"):
                     name = name[7:]
-                if "flash" in name and ("2.5" in name or "2.0" in name or "1.5" in name):
+                if "flash" in name and ("3" in name or "2.5" in name or "2.0" in name or "1.5" in name):
                     flash_models.append(name)
 
-            preferred = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest"]
+            preferred = ["gemini-3.5-flash-lite", "gemini-3.5-flash-preview", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest"]
             model_name = "gemini-1.5-flash"
             for m in preferred:
                 if m in flash_models:

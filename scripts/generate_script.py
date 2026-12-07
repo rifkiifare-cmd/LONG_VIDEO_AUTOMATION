@@ -2,8 +2,8 @@
 """
 Script Generation for LONG_VIDEO_AUTOMATION.
 Uses Google GenAI SDK (google-genai) with dynamic flash model selection
-to generate a structured 45-second test documentary script
-with 5 narrated segments and Wikipedia/Wikimedia search queries.
+to generate a structured 8-10 minute English historical documentary script
+with 25 narrated segments and Wikipedia/Wikimedia search queries.
 """
 from __future__ import annotations
 import json
@@ -75,7 +75,7 @@ def call_llm_for_script(research_context: str, config) -> dict | None:
     """Call Google Gemini 3 Flash API via google-genai SDK with dynamic model selection."""
     provider = getattr(config.llm, "provider", "gemini")
     temperature = getattr(config.llm, "temperature", 0.3)
-    max_tokens = getattr(config.llm, "max_tokens", 4096)
+    max_tokens = getattr(config.llm, "max_tokens", 8192)
     system_prompt = load_system_prompt(config)
 
     user_prompt = f"""Generate a documentary script for the following historical topic.
@@ -84,9 +84,9 @@ RESEARCH CONTEXT:
 {research_context}
 
 REQUIREMENTS:
-- ~45 seconds total narration (5 segments, ~9 seconds each)
-- 5 narrated segments (each ~9 seconds, visual change per segment)
-- 45-second target duration
+- ~8-10 minutes total narration (25 segments, ~24 seconds each)
+- 25 narrated segments (each ~24 seconds, visual change per segment)
+- 8-10 minute target duration (480-600 seconds)
 - Output MUST be valid JSON matching the exact schema in system prompt
 - Every factual claim must be traceable to research context
 - No invented quotes, dialogue, or specific numbers not in research
@@ -104,163 +104,9 @@ Return ONLY the JSON object, no markdown formatting."""
     if result is not None:
         return result
 
-    # LLM failed - generate script programmatically from research data
-    print("WARNING: LLM generation failed, generating script programmatically from research data", file=sys.stderr)
-    return generate_script_from_research(research_context, config)
-
-
-def generate_script_from_research(research_context: str, config) -> dict:
-    """Generate a structured 45-second test script programmatically from research data."""
-    # Parse research context
-    lines = research_context.split('\n')
-    topic = "Historical Event"
-    year = "Unknown"
-    raw_text = ""
-
-    for i, line in enumerate(lines):
-        if line.startswith('TOPIC:'):
-            topic = line.replace('TOPIC:', '').strip()
-        elif line.startswith('YEAR:'):
-            year = line.replace('YEAR:', '').strip()
-        elif line.startswith('RAW TEXT:'):
-            raw_text = lines[i+1] if i+1 < len(lines) else ""
-
-    # Extract sentences from raw text
-    import re
-    sentences = re.split(r'[.!?]+', raw_text)
-    sentences = [s.strip() for s in sentences if s.strip() and len(s.strip()) > 20]
-
-    # Build script with 5 segments for 45-second test video
-    target_duration = 45
-    words_per_second = 2.5
-    target_segments = 5
-
-    visual_types = ["ken_burns", "ken_burns", "text_quote", "ken_burns", "title_card"]
-    transitions = ["cross_dissolve", "ink_wipe", "map_route", "cut", "fade"]
-    moods = ["somber", "tense", "triumphant", "mysterious", "peaceful"]
-
-    # Build wikimedia queries based on topic and key elements
-    base_queries = [
-        f"{topic} historical painting",
-        f"{topic} {year} map",
-        f"{topic} portrait",
-        f"{topic} battlefield",
-        f"{topic} architecture",
-    ]
-
-    # Add queries from wikipedia pages if available
-    wiki_pages = []
-    in_wiki = False
-    for line in lines:
-        if line.strip() == "WIKIPEDIA PAGES:":
-            in_wiki = True
-            continue
-        if in_wiki and line.strip().startswith("-"):
-            page = line.strip()[1:].strip()
-            wiki_pages.append(page)
-        elif in_wiki and not line.strip().startswith("-"):
-            in_wiki = False
-
-    for page in wiki_pages[:10]:
-        base_queries.append(page.replace("_", " "))
-
-    # Distribute ALL raw text across 5 segments proportionally
-    all_text = " ".join(sentences) if 'sentences' in locals() else ""
-    all_words = all_text.split()
-    total_words = len(all_words)
-
-    # Target ~135 words per segment for ~9s each (135/2.5 = 54 words, but expand)
-    words_per_segment = max(total_words // target_segments, 80) if total_words > 0 else 100
-
-    # If total words insufficient, expand the text
-    if total_words < target_segments * 80:
-        expansion_factor = (target_segments * 80) // total_words + 1
-        all_words = all_words * expansion_factor
-        total_words = len(all_words)
-        words_per_segment = 80
-
-    segments = []
-    current_time = 0.0
-    word_idx = 0
-
-    for i in range(target_segments):
-        segment_id = i + 1
-        start_time = round(current_time, 1)
-
-        visual_type = visual_types[i % len(visual_types)]
-        transition = transitions[i % len(transitions)]
-        mood = moods[i % len(moods)]
-
-        # Get words for this segment
-        segment_words = all_words[word_idx:word_idx + words_per_segment]
-        if len(segment_words) < 40 and word_idx < total_words:
-            segment_words = all_words[word_idx:]
-        narration = " ".join(segment_words)
-        word_idx += words_per_segment
-
-        if not narration.strip():
-            narration = f"Scene {segment_id} about {topic}."
-
-        # Add pacing cues
-        if i % 3 == 0:
-            narration += " [PAUSE]"
-        elif i % 4 == 0:
-            narration += " [BEAT]"
-
-        # Calculate segment duration based on word count (2.5 words/second)
-        word_count = len(narration.split())
-        segment_duration = max(word_count / 2.5, 8.0)  # Minimum 8 seconds
-        segment_duration = min(segment_duration, 12.0)  # Cap at 12 seconds for 5 segments
-        end_time = round(current_time + segment_duration, 1)
-
-        visual_prompt = f"Historical visualization for {topic}, segment {segment_id}"
-        if visual_type == "map":
-            visual_prompt = f"Map showing locations related to {topic}"
-        elif visual_type == "diagram":
-            visual_prompt = f"Diagram related to {topic}"
-        elif visual_type == "text_quote":
-            visual_prompt = f"Historical quote about {topic}"
-        elif visual_type == "title_card":
-            visual_prompt = f"Title card for {topic}"
-
-        wikimedia_query = base_queries[i % len(base_queries)]
-        subtitle_text = narration.replace("[PAUSE]", "").replace("[BEAT]", "").strip()
-
-        segments.append({
-            "segment_id": segment_id,
-            "start_time": start_time,
-            "end_time": end_time,
-            "narration": narration,
-            "visual_type": visual_type,
-            "visual_prompt": visual_prompt,
-            "wikimedia_query": wikimedia_query,
-            "transition": transition,
-            "music_mood": mood,
-            "subtitle_text": subtitle_text,
-        })
-
-        current_time = end_time
-
-    total_duration = sum(s["end_time"] - s["start_time"] for s in segments)
-    word_count = sum(len(s["narration"].split()) for s in segments)
-
-    # Extract tags
-    tags = ["history", "documentary", "test"]
-    topic_words = topic.lower().split()
-    for w in topic_words[:3]:
-        if w not in tags and len(w) > 3:
-            tags.append(w)
-    tags.append(str(year))
-
-    return {
-        "title": f"{topic} ({year}): Test Documentary",
-        "description": f"A 45-second test documentary exploring {topic} in {year}.",
-        "estimated_duration_seconds": round(total_duration),
-        "word_count": word_count,
-        "segments": segments,
-        "tags": tags,
-        "sources": ["Wikipedia", "Historical records"]
-    }
+    # LLM failed - do NOT fall back to programmatic scripts
+    print("ERROR: LLM generation failed and no fallback allowed", file=sys.stderr)
+    return None
 
 
 def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
@@ -284,15 +130,17 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
                 # API returns names like "models/gemini-1.5-flash-latest" - strip prefix
                 if name.startswith("models/"):
                     name = name[7:]
-                if "flash" in name and ("2.5" in name or "3" in name or "preview" in name or "1.5" in name or "2.0" in name):
+                if "flash" in name and ("3" in name or "preview" in name or "2.5" in name or "2.0" in name or "1.5" in name):
                     flash_models.append(name)
         except Exception:
             pass
 
-        # Prefer newest flash models (current as of 2026)
+        # Prefer newest flash models (current as of 2026) - prioritize gemini-3.5-flash-lite
         preferred_models = [
-            "gemini-2.5-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash-preview",
             "gemini-2.5-flash-preview",
+            "gemini-2.5-flash",
             "gemini-2.0-flash",
             "gemini-1.5-flash",
             "gemini-1.5-flash-latest",
@@ -384,23 +232,23 @@ def load_system_prompt(config) -> str:
         with open(prompt_path, "r", encoding="utf-8") as f:
             return f.read()
     # Built-in fallback prompt if file not found
-    return """You are an expert documentary scriptwriter for a YouTube history channel producing 45-second test documentaries.
+    return """You are an expert documentary scriptwriter for a YouTube history channel producing cinematic 8-10 minute historical documentaries.
 
 ## TASK
-Write a concise, factually accurate ~200-word documentary script on the given historical topic, divided into 5 distinct narrated segments (each ~9 seconds).
+Write a compelling, narratively rich ~2,000-word documentary script on the given historical topic, divided into 25 distinct narrated segments (each ~24 seconds).
 
 ## OUTPUT FORMAT (JSON)
 ```json
 {
   "title": "Compelling, SEO-friendly title (< 100 chars)",
-  "description": "1-2 sentence hook for video description",
-  "estimated_duration_seconds": 45,
-  "word_count": 200,
+  "description": "2-3 sentence hook for video description",
+  "estimated_duration_seconds": 540,
+  "word_count": 2000,
   "segments": [
     {
       "segment_id": 1,
       "start_time": 0.0,
-      "end_time": 9.0,
+      "end_time": 24.0,
       "narration": "Opening narration text...",
       "visual_type": "ken_burns",
       "visual_prompt": "Detailed description for historical image search",
@@ -417,23 +265,29 @@ Write a concise, factually accurate ~200-word documentary script on the given hi
 
 ## WRITING PRINCIPLES
 
-### Hook (Segment 1, ~9 seconds)
+### Hook (Segments 1-2, ~48 seconds)
 - Open with a vivid, specific moment — not a general statement
+- Pose an implicit question the documentary answers
+- Establish stakes: why does this matter *now*?
 
-### Narrative Structure (5 Segments, ~9 sec each)
+### Narrative Structure (5-6 Acts, ~1.5-2 min each)
 1. **Context** — World before the event
 2. **Catalyst** — The spark / inciting incident
-3. **Climax** — The pivotal moment
-4. **Consequence** — Immediate aftermath
-5. **Legacy** — Long-term impact, why it matters today
+3. **Escalation** — Rising tension, key decisions
+4. **Climax** — The pivotal moment
+5. **Consequence** — Immediate aftermath
+6. **Legacy** — Long-term impact, why it matters today
 
-### Segment Distribution (5 segments = ~9 sec each)
+### Segment Distribution (25 segments = ~24 sec each)
 - **Ken Burns photos**: 60% — historical images with slow pan/zoom
-- **Text quotes/title cards**: 40% — Primary source excerpts, act breaks
+- **Text quotes/title cards**: 20% — Primary source excerpts, act breaks
+- **Maps/diagrams**: 20% — Simple visual aids (can use gradient fallback)
 
 ### Narration Style
 - **Present tense** where possible ("Napoleon stands at the ridge...")
 - **Specific over general** ("the 18,000 men of the Old Guard" not "many soldiers")
+- **Sensory details** — smell of gunpowder, sound of rain on canvas
+- **Rhythm**: Short sentences for tension. Long, flowing for reflection.
 - **Pacing cues**: [PAUSE] for emphasis, [BEAT] for scene transitions
 
 ### Wikimedia Queries
@@ -441,17 +295,24 @@ Each segment MUST include a "wikimedia_query" field with a specific search query
 - "Magna Carta 1215 Runnymede manuscript"
 - "Napoleon Waterloo 1815 painting"
 - "King John of England portrait"
+- "Runnymede meadow aerial view"
 
 ### Fact Discipline
 - **Never invent** quotes, dialogue, or specific numbers not in research
 - **Attribute** contested claims ("According to British records...")
+- **Flag uncertainty** in segment metadata if sources disagree
 - **Use citations** from research package for every factual claim
 
 ## QUALITY CHECKLIST (Self-verify before output)
-- [ ] Word count ~200
-- [ ] 5 segments with proper timing (sum ≈ 45s)
+- [ ] Word count 1800-2200
+- [ ] 25 segments with proper timing (sum ≈ 480-600s)
 - [ ] Every factual claim traceable to research citations
 - [ ] No invented quotes or dialogue
+- [ ] Visual types distributed per ratios above
+- [ ] Music mood shifts match narrative arcs
+- [ ] Transitions vary (not all cross_dissolve)
+- [ ] SEO title under 100 chars, includes topic + hook
+- [ ] 15-20 relevant tags
 - [ ] JSON is valid and parseable
 - [ ] Every segment has a "wikimedia_query" field"""
 
@@ -477,15 +338,15 @@ def validate_script(script: dict, config) -> dict:
         return {"valid": False, "errors": errors, "warnings": warnings}
 
     # Word count check
-    target_words = getattr(config.video, "target_word_count", 200)
+    target_words = getattr(config.video, "target_word_count", 2000)
     word_count = script.get("word_count", 0)
-    if abs(word_count - target_words) > 100:
-        warnings.append(f"Word count {word_count} differs from target {target_words} by >100")
+    if abs(word_count - target_words) > 200:
+        warnings.append(f"Word count {word_count} differs from target {target_words} by >200")
 
-    # Segment count check (5 segments for test)
+    # Segment count check (25 segments for full documentary)
     segment_count = len(segments)
-    if segment_count != 5:
-        warnings.append(f"Segment count {segment_count} != 5 (expected for test video)")
+    if segment_count != 25:
+        warnings.append(f"Segment count {segment_count} != 25 (expected for full documentary)")
 
     # Duration check
     total_duration = 0
@@ -518,9 +379,9 @@ def validate_script(script: dict, config) -> dict:
         if not segment.get("wikimedia_query", "").strip():
             warnings.append(f"Segment {segment.get('segment_id', i)}: empty wikimedia_query")
 
-    # Total duration check (~45 seconds for test video)
-    if total_duration < 30 or total_duration > 60:
-        warnings.append(f"Total segment duration {total_duration:.1f}s outside 30-60s range (expected ~45s)")
+    # Total duration check (~8-10 minutes = 480-600 seconds)
+    if total_duration < 400 or total_duration > 700:
+        warnings.append(f"Total segment duration {total_duration:.1f}s outside 400-700s range (expected 8-10 min)")
 
     # Title length
     if len(script.get("title", "")) > 100:
@@ -558,9 +419,9 @@ if __name__ == "__main__":
             'system_prompt_file': 'config/prompts/script_generation.txt'
         })()
         video = type('obj', (object,), {
-            'target_duration_seconds': 45,
-            'target_word_count': 200,
-            'target_scenes': 5
+            'target_duration_seconds': 600,
+            'target_word_count': 2000,
+            'target_scenes': 25
         })()
 
     print("Script generation module ready. Run via pipeline.")
