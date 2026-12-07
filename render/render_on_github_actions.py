@@ -591,7 +591,7 @@ def create_title_card_clip(scene: dict, duration: float, width: int, height: int
         text=text,
         font_size=60,
         color=hex_to_rgb(fg_color),  # Pass RGB tuple for text color
-        bg_color="#00000000",  # Transparent background for text (RGBA hex) (RGBA)
+        # No bg_color parameter to avoid PIL color parsing issues
         font=font_path,  # Use file path if found
         method="caption",
         size=(width * 0.8, None),
