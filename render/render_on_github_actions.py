@@ -298,40 +298,29 @@ def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, confi
     output_path = work_dir / output_name
 
     # Ken Burns zoompan: slow zoom from 1.0 to 1.15 over duration
-    # Use a two-pass approach for reliable duration:
-    # 1. Generate zoompan with exact frame count and slight over-duration
-    # 2. Trim to exact duration
+    # The zoompan filter's 'd' parameter MUST be the TOTAL number of frames for the ENTIRE video
+    # NOT just this scene's duration. The zoompan filter generates a continuous stream.
+    # For a 900s video at 30fps: 900 * 30 = 27000 frames total
+    # But we're generating per-scene, so we need the scene's exact duration in frames
+    total_frames = int(duration * 30)
+
+    # zoompan filter: z='min(zoom+{speed},{factor})' where speed is zoom increase per frame
     zoom_factor = 1.15
-    zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # per frame
+    zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # zoom increase per frame
 
-    temp_path = output_path.with_suffix('.temp.mp4')
-
-    # Pass 1: Generate zoompan with slight over-duration (using -t for safety)
-    cmd1 = [
+    # Use -t parameter to limit output duration, and zoompan d=total_frames for exact frame count
+    cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-i", str(img_path),
-        "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{1.15})':d={int(duration*30)+5}:s={width}x{height}:fps=30",
-        "-t", str(duration + 0.5),
+        "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{1.15})':d={int(duration*30)}:s={width}x{height}:fps=30",
+        "-t", str(duration),
         "-c:v", "libx264", "-preset", "fast", "-crf", "18",
         "-pix_fmt", "yuv420p",
-        str(temp_path),
+        str(output_path),
     ]
 
     try:
-        subprocess.run(cmd1, check=True, capture_output=True, timeout=120)
-
-        # Pass 2: Trim to exact duration
-        cmd2 = [
-            "ffmpeg", "-y",
-            "-i", str(temp_path),
-            "-t", str(duration),
-            "-c", "copy",
-            str(output_path),
-        ]
-        subprocess.run(cmd2, check=True, capture_output=True, timeout=60)
-
-        # Cleanup temp file
-        temp_path.unlink(missing_ok=True)
+        subprocess.run(cmd, check=True, capture_output=True, timeout=120)
         return output_path
     except subprocess.CalledProcessError as e:
         print(f"FFmpeg Ken Burns failed: {e.stderr.decode()}")
