@@ -37,8 +37,9 @@ def generate_assets(video, config, state_manager):
     script = video.script or {}
     research = video.research_package or {}
 
-    # Setup asset directory
-    asset_dir = Path(f"/tmp/{video_id}_assets")
+    # Setup asset directory in workspace (persists across workflow steps)
+    workspace = os.environ.get("GITHUB_WORKSPACE", ".")
+    asset_dir = Path(f"{workspace}/.assets/{video_id}")
     asset_dir.mkdir(parents=True, exist_ok=True)
 
     assets = {}
