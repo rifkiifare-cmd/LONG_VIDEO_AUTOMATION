@@ -109,6 +109,36 @@ Return ONLY the JSON object, no markdown formatting."""
     return None
 
 
+def repair_json(text: str) -> str:
+    """Attempt to repair common JSON issues from LLM output."""
+    import re
+
+    # Fix unquoted property names
+    text = re.sub(r'(\s*)(\w+)(\s*):', r'\1"\2"\3:', text)
+
+    # Fix trailing commas in objects and arrays
+    text = re.sub(r',(\s*[}\]])', r'\1', text)
+
+    # Fix single quotes to double quotes (careful - only for property names/values)
+    # This is risky, so only do it for obvious cases
+    # text = text.replace("'", '"')  # Disabled - too risky
+
+    # Ensure the text starts with { and ends with }
+    text = text.strip()
+    if not text.startswith('{'):
+        # Find first {
+        idx = text.find('{')
+        if idx >= 0:
+            text = text[idx:]
+    if not text.endswith('}'):
+        # Find last }
+        idx = text.rfind('}')
+        if idx >= 0:
+            text = text[:idx+1]
+
+    return text
+
+
 def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
     """Call Google Gemini Flash API via google-genai SDK with dynamic model selection."""
     try:
@@ -170,7 +200,29 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         )
 
         if response.text:
-            return json.loads(response.text)
+            # Robust JSON parsing - handle common LLM JSON issues
+            text = response.text.strip()
+            # Remove markdown code fences if present
+            if text.startswith("```json"):
+                text = text[7:]
+            if text.startswith("```"):
+                text = text[3:]
+            if text.endswith("```"):
+                text = text[:-3]
+            text = text.strip()
+
+            # Try parsing directly first
+            try:
+                return json.loads(text)
+            except json.JSONDecodeError as e:
+                print(f"JSON parse error, attempting repair: {e}", file=sys.stderr)
+                # Try to fix common issues
+                repaired = repair_json(text)
+                try:
+                    return json.loads(repaired)
+                except json.JSONDecodeError as e2:
+                    print(f"JSON repair failed: {e2}", file=sys.stderr)
+                    print(f"Raw response (first 500 chars): {text[:500]}", file=sys.stderr)
         return None
 
     except Exception as e:
