@@ -6,9 +6,9 @@
       "title": "World War II: Attack on Pearl Harbor: The Imperial Japanese Navy carries out a surprise attack on the United States Pacific Fleet and its defending Army and Marine air forces at Pearl Harbor, Hawaii",
       "description": "",
       "tags": [],
-      "state": "discovered",
+      "state": "scripting",
       "created_at": "2026-12-07T07:12:20.881136+00:00",
-      "updated_at": "2026-12-07T08:04:50.445458+00:00",
+      "updated_at": "2026-12-07T08:36:58.684371+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -32,28 +32,28 @@
         "entities": [
           {
             "label": "Imperial Japanese Navy",
-            "description": "The naval warfare branch of the Empire of Great Japan, responsible for planning and executing the Pearl Harbor attack.",
+            "description": "The navy of the Empire of Japan, which executed the surprise attack.",
             "type": "Organization"
           },
           {
             "label": "United States Pacific Fleet",
-            "description": "The fleet of the United States Navy targeted during the surprise attack.",
+            "description": "The primary fleet of the US Navy stationed in the Pacific, targeted in the attack.",
             "type": "Organization"
           },
           {
+            "label": "Pearl Harbor",
+            "description": "A US naval base near Honolulu, Hawaii.",
+            "type": "Location"
+          },
+          {
             "label": "Franklin D. Roosevelt",
-            "description": "President of the United States who declared war on Japan following the attack.",
+            "description": "The President of the United States who declared war on Japan following the attack.",
             "type": "Person"
           },
           {
             "label": "Isoroku Yamamoto",
-            "description": "Japanese Marshal Admiral and commander-in-chief of the Combined Fleet who planned the attack.",
+            "description": "Marshal Admiral and commander-in-chief of the Combined Fleet of the Imperial Japanese Navy who planned the attack.",
             "type": "Person"
-          },
-          {
-            "label": "Pearl Harbor",
-            "description": "A U.S. naval base near Honolulu, Hawaii.",
-            "type": "Location"
           }
         ],
         "visual_assets": [],
@@ -64,20 +64,19 @@
         "timeline": [
           {
             "date": "December 7, 1941",
-            "event": "The Imperial Japanese Navy launches a surprise military strike against the U.S. naval base at Pearl Harbor, Hawaii."
+            "event": "The Imperial Japanese Navy carries out a surprise aerial attack on the US Pacific Fleet at Pearl Harbor, Hawaii."
           },
           {
             "date": "December 8, 1941",
-            "event": "The United States Congress declares war on Japan, officially entering World War II."
+            "event": "The United States Congress declares war on the Empire of Japan, officially entering World War II."
           }
         ],
         "key_facts": [
-          "The attack was intended as a preventive action to keep the U.S. Pacific Fleet from interfering with military actions the Empire of Japan was planning in Southeast Asia against overseas territories of the United Kingdom, the Netherlands, and the United States.",
-          "The strike involved 353 Japanese aircraft launched from six aircraft carriers.",
-          "All eight U.S. Navy battleships were damaged, with four being sunk.",
-          "Three cruisers, three destroyers, an anti-aircraft training ship, and one minelayer were also sunk or damaged.",
-          "188 U.S. aircraft were destroyed, 2,403 Americans were killed, and 1,178 others were wounded.",
-          "The attack galvanized the American public and unified the nation in support of entering World War II."
+          "The attack occurred on the morning of December 7, 1941.",
+          "Japan launched 353 aircraft in two waves from six aircraft carriers.",
+          "All eight U.S. Navy battleships were damaged, with four sunk.",
+          "Over 2,400 Americans were killed and more than 1,000 were wounded.",
+          "The attack led directly to the United States' formal entry into World War II."
         ]
       },
       "script": {
