@@ -73,7 +73,7 @@ def build_research_context(research: dict) -> str:
 
 
 def call_llm_for_script(research_context: str, config) -> dict | None:
-    """Call Google Gemini 3 Flash API via google-genai SDK with split generation."""
+    """Call Google Gemini 3 Flash API via google-genai SDK with 4-batch split generation."""
     provider = getattr(config.llm, "provider", "gemini")
     temperature = getattr(config.llm, "temperature", 0.3)
     max_tokens = getattr(config.llm, "max_tokens", 8192)
@@ -83,39 +83,70 @@ def call_llm_for_script(research_context: str, config) -> dict | None:
         print(f"Only 'gemini' provider supported, got: {provider}", file=sys.stderr)
         return None
 
-    # Split generation into 2 calls to prevent 503 overload
-    # Call 1: Generate title, description, tags, sources, and Segments 1-13
-    print("Generating script Part 1 (Segments 1-13)...")
-    part1 = call_gemini_flash_split(
+    # Split generation into 4 batches (6-7 segments each) for reliable word count
+    # Batch 1: Title, description, tags, sources + Segments 1-7
+    print("Generating script Batch 1 (Segments 1-7)...")
+    batch1 = call_gemini_flash_batch(
         system_prompt=system_prompt,
         research_context=research_context,
         temperature=temperature,
         max_tokens=max_tokens,
-        part=1,
+        batch=1,
         previous_segments=None,
     )
-    if not part1:
-        print("ERROR: Part 1 generation failed", file=sys.stderr)
+    if not batch1:
+        print("ERROR: Batch 1 generation failed", file=sys.stderr)
         return None
 
-    # Call 2: Generate Segments 14-25 with context from Part 1
-    print("Generating script Part 2 (Segments 14-25)...")
-    part2 = call_gemini_flash_split(
+    # Batch 2: Segments 8-14 (passing Segment 7's ending context)
+    print("Generating script Batch 2 (Segments 8-14)...")
+    batch2 = call_gemini_flash_batch(
         system_prompt=system_prompt,
         research_context=research_context,
         temperature=temperature,
         max_tokens=max_tokens,
-        part=2,
-        previous_segments=part1.get("segments", []),
+        batch=2,
+        previous_segments=batch1.get("segments", []),
     )
-    if not part2:
-        print("ERROR: Part 2 generation failed", file=sys.stderr)
+    if not batch2:
+        print("ERROR: Batch 2 generation failed", file=sys.stderr)
         return None
 
-    # Merge both parts
-    merged_script = merge_script_parts(part1, part2)
+    # Batch 3: Segments 15-20 (passing Segment 14's ending context)
+    print("Generating script Batch 3 (Segments 15-20)...")
+    batch3 = call_gemini_flash_batch(
+        system_prompt=system_prompt,
+        research_context=research_context,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        batch=3,
+        previous_segments=batch2.get("segments", []),
+    )
+    if not batch3:
+        print("ERROR: Batch 3 generation failed", file=sys.stderr)
+        return None
 
-    # Validate merged script
+    # Batch 4: Segments 21-25 (passing Segment 20's ending context)
+    print("Generating script Batch 4 (Segments 21-25)...")
+    batch4 = call_gemini_flash_batch(
+        system_prompt=system_prompt,
+        research_context=research_context,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        batch=4,
+        previous_segments=batch3.get("segments", []),
+    )
+    if not batch4:
+        print("ERROR: Batch 4 generation failed", file=sys.stderr)
+        return None
+
+    # Merge all 4 batches
+    merged_script = merge_script_batches([batch1, batch2, batch3, batch4])
+
+    # AUTO TOP-UP: If total words < 1500, expand shortest segments
+    merged_script = ensure_minimum_word_count(merged_script, research_context, config, min_words=1500)
+
+    # Final validation
     validation = validate_script(merged_script, config)
     if not validation["valid"]:
         print(f"WARNING: Merged script validation warnings: {validation['warnings']}")
@@ -123,15 +154,130 @@ def call_llm_for_script(research_context: str, config) -> dict | None:
     return merged_script
 
 
-def call_gemini_flash_split(
+def ensure_minimum_word_count(script: dict, research_context: str, config, min_words: int = 1500) -> dict:
+    """Automatically expand shortest segments until total words >= min_words."""
+    total_words = sum(len(s.get("narration", "").split()) for s in script.get("segments", []))
+
+    if total_words >= min_words:
+        print(f"Word count OK: {total_words} words (target >= {min_words})")
+        return script
+
+    print(f"Word count shortfall: {total_words} words, need >= {min_words}. Running expansion pass...")
+
+    # Find segments with fewest words (candidates for expansion)
+    segments = script.get("segments", [])
+    segments_with_counts = [(i, s, len(s.get("narration", "").split())) for i, s in enumerate(segments)]
+    segments_with_counts.sort(key=lambda x: x[2])  # Sort by word count ascending
+
+    # Expand shortest segments one at a time until target reached
+    max_expansion_passes = 3
+    for pass_num in range(max_expansion_passes):
+        if total_words >= min_words:
+            break
+
+        # Get shortest segment that hasn't been expanded yet
+        for i, seg, word_count in segments_with_counts:
+            if total_words >= min_words:
+                break
+
+            if word_count >= 85:  # Already good
+                continue
+
+            # Expand this segment
+            expanded = expand_segment(
+                segment=seg,
+                segment_index=i,
+                research_context=research_context,
+                config=config,
+                target_words=85,
+            )
+            if expanded:
+                old_count = len(seg.get("narration", "").split())
+                new_count = len(expanded.get("narration", "").split())
+                total_words += (new_count - old_count)
+                segments[i] = expanded
+                print(f"  Expanded segment {seg['segment_id']}: {old_count} -> {new_count} words (total: {total_words})")
+
+        # Re-sort for next pass
+        segments_with_counts = [(i, s, len(s.get("narration", "").split())) for i, s in enumerate(segments)]
+        segments_with_counts.sort(key=lambda x: x[2])
+
+    script["word_count"] = total_words
+    if segments:
+        script["estimated_duration_seconds"] = segments[-1].get("end_time", 600)
+
+    print(f"Final word count after expansion: {total_words} words")
+    return script
+
+
+def expand_segment(segment: dict, segment_index: int, research_context: str, config, target_words: int = 85) -> dict | None:
+    """Expand a single segment with additional historical details."""
+    from google import genai
+    from google.genai import types
+
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        return None
+
+    client = genai.Client(api_key=api_key)
+    system_prompt = load_system_prompt(config)
+
+    current_narration = segment.get("narration", "")
+    current_words = len(current_narration.split())
+
+    if current_words >= target_words:
+        return segment
+
+    prompt = f"""Expand the following documentary segment narration with 2-3 additional historical details/sentences.
+
+CURRENT NARRATION ({current_words} words):
+{current_narration}
+
+RESEARCH CONTEXT:
+{research_context}
+
+REQUIREMENTS:
+- Add 2-3 rich, detailed historical sentences with specific facts from research
+- Maintain present tense narration style
+- Include [PAUSE] or [BEAT] pacing cues naturally
+- Target: ~{target_words} words total for this segment
+- Do NOT change segment timing or structure
+- Return ONLY the expanded narration text (no JSON, no markdown)"""
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=0.3,
+                max_output_tokens=2048,
+            ),
+        )
+
+        if response.text:
+            expanded_narration = response.text.strip()
+            if expanded_narration and len(expanded_narration.split()) > current_words:
+                new_segment = segment.copy()
+                new_segment["narration"] = expanded_narration
+                # Also update subtitle_text
+                new_segment["subtitle_text"] = expanded_narration.replace("[PAUSE]", "").replace("[BEAT]", "").strip()
+                return new_segment
+    except Exception as e:
+        print(f"Segment expansion failed: {e}")
+
+    return None
+
+
+def call_gemini_flash_batch(
     system_prompt: str,
     research_context: str,
     temperature: float,
     max_tokens: int,
-    part: int,
+    batch: int,
     previous_segments: list | None,
 ) -> dict | None:
-    """Call Gemini for a specific part of the script (1 or 2)."""
+    """Call Gemini for a specific batch of the script (1-4)."""
     from google import genai
     from google.genai import types
     import time
@@ -152,57 +298,60 @@ def call_gemini_flash_split(
         "gemini-3.5-flash-latest",
     ]
 
-    # Build user prompt based on part
-    if part == 1:
-        user_prompt = f"""Generate the FIRST HALF of a documentary script (Segments 1-13) for the following historical topic.
+    # Batch configurations
+    batch_config = {
+        1: {"name": "Segments 1-7", "seg_ids": list(range(1, 8)), "include_meta": True, "words": "450-600"},
+        2: {"name": "Segments 8-14", "seg_ids": list(range(8, 15)), "include_meta": False, "words": "450-600"},
+        3: {"name": "Segments 15-20", "seg_ids": list(range(15, 21)), "include_meta": False, "words": "450-600"},
+        4: {"name": "Segments 21-25", "seg_ids": list(range(21, 26)), "include_meta": False, "words": "300-450"},
+    }
 
-RESEARCH CONTEXT:
-{research_context}
+    cfg = batch_config.get(batch, batch_config[1])
+    seg_ids = cfg["seg_ids"]
+    include_meta = cfg["include_meta"]
+    target_words = cfg["words"]
 
-REQUIREMENTS:
-- Generate title, description, tags, sources, AND segments 1-13 only
-- ~8-10 minutes total narration target (this part: ~4-5 minutes, ~850-1000 words)
-- 13 narrated segments (each ~24 seconds, visual change per segment)
-- Output MUST be valid JSON matching the exact schema in system prompt
-- Every factual claim must be traceable to research context
-- No invented quotes, dialogue, or specific numbers not in research
-- Use present tense narration where possible
-- Include [PAUSE] and [BEAT] pacing cues
-- Each segment MUST include a "wikimedia_query" field for fetching historical images from Wikipedia/Wikimedia Commons
-- For this part, the last segment (13) should end at a natural narrative break (end of an act)
-
-Return ONLY the JSON object with these fields: title, description, estimated_duration_seconds, word_count, segments (13 items), tags, sources. No markdown formatting."""
-    else:
-        # Build context from previous segments
+    # Build context from previous segments
+    prev_context = ""
+    if previous_segments:
         prev_context = "\n".join([
-            f"Segment {s['segment_id']}: {s['narration'][:150]}... (ends at {s['end_time']:.1f}s)"
+            f"Segment {s['segment_id']}: {s['narration'][:200]}... (ends at {s['end_time']:.1f}s)"
             for s in previous_segments
         ])
-        user_prompt = f"""Generate the SECOND HALF of a documentary script (Segments 14-25) for the following historical topic.
+        prev_context = f"PREVIOUS SEGMENTS CONTEXT:\n{prev_context}\n\n"
+
+    # Build user prompt
+    meta_fields = ""
+    if include_meta:
+        meta_fields = """- Generate title, description, tags, sources, AND segments {seg_ids} only
+- Output fields: title, description, estimated_duration_seconds, word_count, segments (7 items), tags, sources""".format(seg_ids=seg_ids)
+    else:
+        meta_fields = """- Generate segments {seg_ids} ONLY (continuing from previous segment)
+- Output fields: segments ({count} items, segment_id {start}-{end})""".format(
+            seg_ids=seg_ids, count=len(seg_ids), start=seg_ids[0], end=seg_ids[-1])
+
+    user_prompt = f"""Generate a documentary script BATCH for the following historical topic.
 
 RESEARCH CONTEXT:
 {research_context}
 
-PREVIOUS SEGMENTS CONTEXT (Segments 1-13):
-{prev_context}
-
-REQUIREMENTS:
-- Generate Segments 14-25 ONLY (continuing from where segment 13 ended)
-- ~8-10 minutes total narration target (this part: ~4-5 minutes, ~850-1000 words)
-- 12 narrated segments (each ~24 seconds, visual change per segment)
-- Segment IDs MUST be 14 through 25
-- Start times must continue from segment 13's end time
+{prev_context}REQUIREMENTS:
+{meta_fields}
+- ~8-10 minutes total narration target (this batch: ~{target_words} words, {len(seg_ids)} segments)
+- {len(seg_ids)} narrated segments (each ~24 seconds, visual change per segment)
+- Segment IDs MUST be {seg_ids}
 - Output MUST be valid JSON matching the exact schema in system prompt
 - Every factual claim must be traceable to research context
 - No invented quotes, dialogue, or specific numbers not in research
 - Use present tense narration where possible
 - Include [PAUSE] and [BEAT] pacing cues
 - Each segment MUST include a "wikimedia_query" field for fetching historical images from Wikipedia/Wikimedia Commons
-- Conclude the documentary with Legacy/Aftermath themes
+- CRITICAL: Each segment narration MUST be 65-85 words (4-5 rich, detailed historical sentences)
+- Target: {target_words} words total for this batch
 
-Return ONLY the JSON object with these fields: segments (12 items, segment_id 14-25). No markdown formatting."""
+Return ONLY the JSON object, no markdown formatting."""
 
-    # Schema for Part 1 (full script structure)
+    # Schema
     segment_schema = types.Schema(
         type=types.Type.OBJECT,
         properties={
@@ -220,7 +369,7 @@ Return ONLY the JSON object with these fields: segments (12 items, segment_id 14
         required=["segment_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "wikimedia_query", "transition", "music_mood", "subtitle_text"],
     )
 
-    if part == 1:
+    if include_meta:
         response_schema = types.Schema(
             type=types.Type.OBJECT,
             properties={
@@ -235,7 +384,6 @@ Return ONLY the JSON object with these fields: segments (12 items, segment_id 14
             required=["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"],
         )
     else:
-        # Part 2 only returns segments
         response_schema = types.Schema(
             type=types.Type.OBJECT,
             properties={
@@ -252,7 +400,7 @@ Return ONLY the JSON object with these fields: segments (12 items, segment_id 14
     last_error = None
 
     for model_idx, model_name in enumerate(model_fallback_chain):
-        print(f"Trying model: {model_name} (Part {part}, attempt {model_idx + 1}/{len(model_fallback_chain)})")
+        print(f"Trying model: {model_name} (Batch {batch} - {cfg['name']}, attempt {model_idx + 1}/{len(model_fallback_chain)})")
 
         for attempt in range(max_retries):
             try:
@@ -280,7 +428,7 @@ Return ONLY the JSON object with these fields: segments (12 items, segment_id 14
 
                     try:
                         result = json.loads(text)
-                        print(f"Success with model: {model_name} (Part {part})")
+                        print(f"Success with model: {model_name} (Batch {batch} - {cfg['name']})")
                         return result
                     except json.JSONDecodeError as e:
                         print(f"JSON parse error with {model_name}: {e}", file=sys.stderr)
@@ -292,7 +440,7 @@ Return ONLY the JSON object with these fields: segments (12 items, segment_id 14
             except Exception as e:
                 error_str = str(e)
                 last_error = error_str
-                print(f"Part {part} Attempt {attempt + 1}/{max_retries} failed for {model_name}: {error_str}")
+                print(f"Batch {batch} Attempt {attempt + 1}/{max_retries} failed for {model_name}: {error_str}")
 
                 is_retryable = any(code in error_str for code in retryable_errors)
 
@@ -310,50 +458,64 @@ Return ONLY the JSON object with these fields: segments (12 items, segment_id 14
                     print(f"Non-retryable error for {model_name}, trying next model...")
                     break
 
-    print(f"All models exhausted for Part {part}. Last error: {last_error}", file=sys.stderr)
+    print(f"All models exhausted for Batch {batch}. Last error: {last_error}", file=sys.stderr)
     return None
 
 
-def merge_script_parts(part1: dict, part2: dict) -> dict:
-    """Merge Part 1 and Part 2 into a complete 25-segment script."""
+def merge_script_batches(batches: list[dict]) -> dict:
+    """Merge 4 batches into a complete 25-segment script."""
+    if not batches:
+        return {}
+
+    # Take metadata from first batch
+    batch1 = batches[0]
     merged = {
-        "title": part1.get("title", ""),
-        "description": part1.get("description", ""),
-        "estimated_duration_seconds": part1.get("estimated_duration_seconds", 600),
-        "word_count": part1.get("word_count", 0),
+        "title": batch1.get("title", ""),
+        "description": batch1.get("description", ""),
+        "estimated_duration_seconds": batch1.get("estimated_duration_seconds", 600),
+        "word_count": 0,
         "segments": [],
-        "tags": part1.get("tags", []),
-        "sources": part1.get("sources", []),
+        "tags": batch1.get("tags", []),
+        "sources": batch1.get("sources", []),
     }
 
-    # Add Part 1 segments (1-13)
-    part1_segments = part1.get("segments", [])
-    merged["segments"].extend(part1_segments)
+    all_segments = []
 
-    # Add Part 2 segments (14-25) - need to adjust segment_ids and timing
-    part2_segments = part2.get("segments", [])
-    if part1_segments:
-        last_end = part1_segments[-1].get("end_time", 312.0)  # 13 * 24 = 312
-    else:
-        last_end = 0
+    for batch_idx, batch in enumerate(batches):
+        batch_segments = batch.get("segments", [])
+        if not batch_segments:
+            continue
 
-    for i, seg in enumerate(part2_segments):
-        # Ensure correct segment_id (14-25)
-        seg["segment_id"] = 14 + i
-        # Adjust timing to continue from Part 1
-        duration = seg.get("end_time", 0) - seg.get("start_time", 0)
-        if duration <= 0:
-            duration = 24.0
-        seg["start_time"] = last_end + (i * duration)
-        seg["end_time"] = seg["start_time"] + duration
-        merged["segments"].append(seg)
+        # First batch: keep as-is (should have segment_ids 1-7)
+        if batch_idx == 0:
+            all_segments.extend(batch_segments)
+        else:
+            # Subsequent batches: adjust timing to continue from previous
+            last_end = all_segments[-1].get("end_time", 0) if all_segments else 0
+
+            for i, seg in enumerate(batch_segments):
+                # Ensure correct segment_id based on batch
+                expected_id = (batch_idx * 7) + (i + 1)
+                if batch_idx == 3:  # Batch 4 has 5 segments (21-25)
+                    expected_id = 21 + i
+                seg["segment_id"] = expected_id
+
+                # Adjust timing to continue from previous segment
+                duration = seg.get("end_time", 0) - seg.get("start_time", 0)
+                if duration <= 0:
+                    duration = 24.0
+                seg["start_time"] = last_end + (i * duration)
+                seg["end_time"] = seg["start_time"] + duration
+                all_segments.append(seg)
+
+    merged["segments"] = all_segments
 
     # Recalculate total word count and duration
-    total_words = sum(len(s.get("narration", "").split()) for s in merged["segments"])
+    total_words = sum(len(s.get("narration", "").split()) for s in all_segments)
     merged["word_count"] = total_words
 
-    if merged["segments"]:
-        merged["estimated_duration_seconds"] = merged["segments"][-1].get("end_time", 600)
+    if all_segments:
+        merged["estimated_duration_seconds"] = all_segments[-1].get("end_time", 600)
 
     return merged
 
