@@ -111,120 +111,153 @@ Return ONLY the JSON object, no markdown formatting."""
 
 
 def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
-    """Call Google Gemini Flash API via google-genai SDK with dynamic model selection."""
+    """Call Google Gemini Flash API via google-genai SDK with dynamic model selection and exponential backoff retry."""
+    from google import genai
+    from google.genai import types
+    import time
+
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        print("ERROR: GEMINI_API_KEY not set", file=sys.stderr)
+        return None
+
+    client = genai.Client(api_key=api_key)
+
+    # Dynamically pick the latest available flash models
+    flash_models = []
     try:
-        from google import genai
-        from google.genai import types
+        for model in client.models.list():
+            name = model.name.lower()
+            if name.startswith("models/"):
+                name = name[7:]
+            if "flash" in name and ("3" in name or "preview" in name or "2.5" in name or "2.0" in name or "1.5" in name):
+                flash_models.append(name)
+    except Exception:
+        pass
 
-        api_key = os.environ.get("GEMINI_API_KEY")
-        if not api_key:
-            print("ERROR: GEMINI_API_KEY not set", file=sys.stderr)
-            return None
+    # Define model fallback chain: prioritize gemini-3.5-flash-lite, then gemini-3.5-flash
+    model_fallback_chain = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-preview",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-latest",
+        "gemini-2.5-flash-preview",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-1.5-flash",
+        "gemini-1.5-flash-latest",
+    ]
+    # Filter to only available models
+    available_models = [m for m in model_fallback_chain if m in flash_models]
+    if not available_models and flash_models:
+        available_models = flash_models
+    if not available_models:
+        available_models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]  # Last resort
 
-        client = genai.Client(api_key=api_key)
+    # Define JSON schema for structured output (defined once, reused across retries)
+    segment_schema = types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "segment_id": types.Schema(type=types.Type.INTEGER),
+            "start_time": types.Schema(type=types.Type.NUMBER),
+            "end_time": types.Schema(type=types.Type.NUMBER),
+            "narration": types.Schema(type=types.Type.STRING),
+            "visual_type": types.Schema(type=types.Type.STRING, enum=["ken_burns", "text_quote", "title_card", "map", "diagram"]),
+            "visual_prompt": types.Schema(type=types.Type.STRING),
+            "wikimedia_query": types.Schema(type=types.Type.STRING),
+            "transition": types.Schema(type=types.Type.STRING, enum=["cross_dissolve", "ink_wipe", "map_route", "cut", "fade"]),
+            "music_mood": types.Schema(type=types.Type.STRING, enum=["somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"]),
+            "subtitle_text": types.Schema(type=types.Type.STRING),
+        },
+        required=["segment_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "wikimedia_query", "transition", "music_mood", "subtitle_text"],
+    )
 
-        # Dynamically pick the latest available flash model
-        flash_models = []
-        try:
-            for model in client.models.list():
-                name = model.name.lower()
-                # API returns names like "models/gemini-3.5-flash-latest" - strip prefix
-                if name.startswith("models/"):
-                    name = name[7:]
-                if "flash" in name and ("3" in name or "preview" in name or "2.5" in name or "2.0" in name or "1.5" in name):
-                    flash_models.append(name)
-        except Exception:
-            pass
+    script_schema = types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "title": types.Schema(type=types.Type.STRING),
+            "description": types.Schema(type=types.Type.STRING),
+            "estimated_duration_seconds": types.Schema(type=types.Type.INTEGER),
+            "word_count": types.Schema(type=types.Type.INTEGER),
+            "segments": types.Schema(type=types.Type.ARRAY, items=segment_schema),
+            "tags": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
+            "sources": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
+        },
+        required=["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"],
+    )
 
-        # Prefer newest flash models (current as of 2026) - prioritize gemini-3.5-flash-lite
-        preferred_models = [
-            "gemini-3.5-flash-lite",
-            "gemini-3.5-flash-preview",
-            "gemini-3.5-flash-preview",
-            "gemini-3.5-flash",
-            "gemini-3.5-flash",
-            "gemini-3.5-flash",
-            "gemini-3.5-flash-latest",
-        ]
-        model_name = None
-        for m in preferred_models:
-            if m in flash_models:
-                model_name = m
-                break
-        if not model_name and flash_models:
-            model_name = flash_models[0]
-        if not model_name:
-            # Final fallback - let the API decide
-            model_name = "gemini-3.5-flash"
+    # Retry configuration
+    max_retries = 4
+    base_wait = 10  # seconds: 10s, 20s, 40s, 80s
+    retryable_errors = ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
 
-        print(f"Using Gemini model: {model_name}")
+    last_error = None
 
-        # Define JSON schema for structured output
-        segment_schema = types.Schema(
-            type=types.Type.OBJECT,
-            properties={
-                "segment_id": types.Schema(type=types.Type.INTEGER),
-                "start_time": types.Schema(type=types.Type.NUMBER),
-                "end_time": types.Schema(type=types.Type.NUMBER),
-                "narration": types.Schema(type=types.Type.STRING),
-                "visual_type": types.Schema(type=types.Type.STRING, enum=["ken_burns", "text_quote", "title_card", "map", "diagram"]),
-                "visual_prompt": types.Schema(type=types.Type.STRING),
-                "wikimedia_query": types.Schema(type=types.Type.STRING),
-                "transition": types.Schema(type=types.Type.STRING, enum=["cross_dissolve", "ink_wipe", "map_route", "cut", "fade"]),
-                "music_mood": types.Schema(type=types.Type.STRING, enum=["somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"]),
-                "subtitle_text": types.Schema(type=types.Type.STRING),
-            },
-            required=["segment_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "wikimedia_query", "transition", "music_mood", "subtitle_text"],
-        )
+    for model_idx, model_name in enumerate(available_models):
+        print(f"Trying model: {model_name} (attempt {model_idx + 1}/{len(available_models)})")
 
-        script_schema = types.Schema(
-            type=types.Type.OBJECT,
-            properties={
-                "title": types.Schema(type=types.Type.STRING),
-                "description": types.Schema(type=types.Type.STRING),
-                "estimated_duration_seconds": types.Schema(type=types.Type.INTEGER),
-                "word_count": types.Schema(type=types.Type.INTEGER),
-                "segments": types.Schema(type=types.Type.ARRAY, items=segment_schema),
-                "tags": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
-                "sources": types.Schema(type=types.Type.ARRAY, items=types.Schema(type=types.Type.STRING)),
-            },
-            required=["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"],
-        )
-
-        response = client.models.generate_content(
-            model=model_name,
-            contents=user_prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                temperature=temperature,
-                max_output_tokens=max_tokens,
-                response_mime_type="application/json",
-                response_schema=script_schema,
-            ),
-        )
-
-        if response.text:
-            # With response_schema, the output should be valid JSON
-            text = response.text.strip()
-            # Remove markdown code fences if present
-            if text.startswith("```json"):
-                text = text[7:]
-            if text.startswith("```"):
-                text = text[3:]
-            if text.endswith("```"):
-                text = text[:-3]
-            text = text.strip()
-
+        for attempt in range(max_retries):
             try:
-                return json.loads(text)
-            except json.JSONDecodeError as e:
-                print(f"JSON parse error even with schema: {e}", file=sys.stderr)
-                print(f"Raw response (first 500 chars): {text[:500]}", file=sys.stderr)
-        return None
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=user_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=temperature,
+                        max_output_tokens=max_tokens,
+                        response_mime_type="application/json",
+                        response_schema=script_schema,
+                    ),
+                )
 
-    except Exception as e:
-        print(f"Gemini Flash API error: {e}", file=sys.stderr)
-        return None
+                if response.text:
+                    text = response.text.strip()
+                    if text.startswith("```json"):
+                        text = text[7:]
+                    if text.startswith("```"):
+                        text = text[3:]
+                    if text.endswith("```"):
+                        text = text[:-3]
+                    text = text.strip()
+
+                    try:
+                        result = json.loads(text)
+                        print(f"Success with model: {model_name}")
+                        return result
+                    except json.JSONDecodeError as e:
+                        print(f"JSON parse error with {model_name}: {e}", file=sys.stderr)
+                        print(f"Raw response (first 500 chars): {text[:500]}", file=sys.stderr)
+                        # Don't retry JSON parse errors - try next model
+                        break
+
+                # Empty response - retry
+                last_error = "Empty response from API"
+
+            except Exception as e:
+                error_str = str(e)
+                last_error = error_str
+                print(f"Attempt {attempt + 1}/{max_retries} failed for {model_name}: {error_str}")
+
+                # Check if error is retryable (503, 429, UNAVAILABLE, RESOURCE_EXHAUSTED)
+                is_retryable = any(code in error_str for code in retryable_errors)
+
+                if is_retryable and attempt < max_retries - 1:
+                    wait_time = base_wait * (2 ** attempt)  # 10s, 20s, 40s, 80s
+                    print(f"Retryable error ({model_name}), waiting {wait_time}s before retry {attempt + 2}/{max_retries}...")
+                    time.sleep(wait_time)
+                    continue
+                elif is_retryable and attempt == max_retries - 1:
+                    print(f"Max retries ({max_retries}) reached for {model_name}. Trying next model in fallback chain...")
+                    break  # Try next model
+                else:
+                    # Non-retryable error - try next model immediately
+                    print(f"Non-retryable error for {model_name}, trying next model...")
+                    break
+
+        # If we exhausted retries for this model, continue to next model in fallback chain
+
+    print(f"All models exhausted. Last error: {last_error}", file=sys.stderr)
+    return None
 
 
 def load_system_prompt(config) -> str:
