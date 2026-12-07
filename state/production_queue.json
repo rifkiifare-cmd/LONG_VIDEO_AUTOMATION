@@ -8,7 +8,7 @@
       "tags": [],
       "state": "rendering",
       "created_at": "2026-12-07T00:00:00.000000+00:00",
-      "updated_at": "2026-12-07T04:26:24.915359+00:00",
+      "updated_at": "2026-12-07T04:32:29.687528+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -38,13 +38,13 @@
       "script": {
         "title": "The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire (1453): Historical Documentary",
         "description": "A documentary exploring The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire in 1453.",
-        "estimated_duration_seconds": 899,
+        "estimated_duration_seconds": 262,
         "word_count": 548,
         "segments": [
           {
             "segment_id": 1,
             "start_time": 0.0,
-            "end_time": 32.1,
+            "end_time": 11.2,
             "narration": "The Fall of Constantinople on May 29, 1453, marked the end of the Byzantine Empire after a 53-day siege by the Ottoman Empire under Sultan Mehmed II [PAUSE]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 1",
@@ -55,8 +55,8 @@
           },
           {
             "segment_id": 2,
-            "start_time": 32.1,
-            "end_time": 64.2,
+            "start_time": 11.2,
+            "end_time": 21.6,
             "narration": "The city's massive Theodosian Walls, which had protected it for over a thousand years, were breached by massive Ottoman cannons designed by the Hungarian engineer Orban",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 2",
@@ -67,8 +67,8 @@
           },
           {
             "segment_id": 3,
-            "start_time": 64.2,
-            "end_time": 96.3,
+            "start_time": 21.6,
+            "end_time": 29.6,
             "narration": "Emperor Constantine XI Palaiologos died fighting in the streets",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 3",
@@ -79,8 +79,8 @@
           },
           {
             "segment_id": 4,
-            "start_time": 96.3,
-            "end_time": 128.4,
+            "start_time": 29.6,
+            "end_time": 39.6,
             "narration": "The fall sent shockwaves through Christendom, cut off European trade routes to Asia (spurring the Age of Exploration), and established Istanbul as the Ottoman capital",
             "visual_type": "text_quote",
             "visual_prompt": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -91,8 +91,8 @@
           },
           {
             "segment_id": 5,
-            "start_time": 128.4,
-            "end_time": 160.5,
+            "start_time": 39.6,
+            "end_time": 47.6,
             "narration": "Hagia Sophia was converted into a mosque",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 5",
@@ -103,8 +103,8 @@
           },
           {
             "segment_id": 6,
-            "start_time": 160.5,
-            "end_time": 192.6,
+            "start_time": 47.6,
+            "end_time": 55.6,
             "narration": "The event is widely considered the end of the Middle Ages and the beginning of the early modern period [PAUSE]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 6",
@@ -115,8 +115,8 @@
           },
           {
             "segment_id": 7,
-            "start_time": 192.6,
-            "end_time": 224.7,
+            "start_time": 55.6,
+            "end_time": 66.4,
             "narration": "The Fall of Constantinople on May 29, 1453, marked the end of the Byzantine Empire after a 53-day siege by the Ottoman Empire under Sultan Mehmed II",
             "visual_type": "map",
             "visual_prompt": "Map showing locations related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -127,8 +127,8 @@
           },
           {
             "segment_id": 8,
-            "start_time": 224.7,
-            "end_time": 256.8,
+            "start_time": 66.4,
+            "end_time": 77.2,
             "narration": "The city's massive Theodosian Walls, which had protected it for over a thousand years, were breached by massive Ottoman cannons designed by the Hungarian engineer Orban [BEAT]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 8",
@@ -139,8 +139,8 @@
           },
           {
             "segment_id": 9,
-            "start_time": 256.8,
-            "end_time": 288.9,
+            "start_time": 77.2,
+            "end_time": 85.2,
             "narration": "Emperor Constantine XI Palaiologos died fighting in the streets",
             "visual_type": "diagram",
             "visual_prompt": "Diagram related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -151,8 +151,8 @@
           },
           {
             "segment_id": 10,
-            "start_time": 288.9,
-            "end_time": 321.0,
+            "start_time": 85.2,
+            "end_time": 95.2,
             "narration": "The fall sent shockwaves through Christendom, cut off European trade routes to Asia (spurring the Age of Exploration), and established Istanbul as the Ottoman capital",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 10",
@@ -163,8 +163,8 @@
           },
           {
             "segment_id": 11,
-            "start_time": 321.0,
-            "end_time": 353.1,
+            "start_time": 95.2,
+            "end_time": 103.2,
             "narration": "Hagia Sophia was converted into a mosque [PAUSE]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 11",
@@ -175,8 +175,8 @@
           },
           {
             "segment_id": 12,
-            "start_time": 353.1,
-            "end_time": 385.2,
+            "start_time": 103.2,
+            "end_time": 111.2,
             "narration": "The event is widely considered the end of the Middle Ages and the beginning of the early modern period",
             "visual_type": "text_quote",
             "visual_prompt": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -187,8 +187,8 @@
           },
           {
             "segment_id": 13,
-            "start_time": 385.2,
-            "end_time": 417.3,
+            "start_time": 111.2,
+            "end_time": 122.0,
             "narration": "The Fall of Constantinople on May 29, 1453, marked the end of the Byzantine Empire after a 53-day siege by the Ottoman Empire under Sultan Mehmed II",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 13",
@@ -199,8 +199,8 @@
           },
           {
             "segment_id": 14,
-            "start_time": 417.3,
-            "end_time": 449.4,
+            "start_time": 122.0,
+            "end_time": 132.4,
             "narration": "The city's massive Theodosian Walls, which had protected it for over a thousand years, were breached by massive Ottoman cannons designed by the Hungarian engineer Orban",
             "visual_type": "map",
             "visual_prompt": "Map showing locations related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -211,8 +211,8 @@
           },
           {
             "segment_id": 15,
-            "start_time": 449.4,
-            "end_time": 481.5,
+            "start_time": 132.4,
+            "end_time": 140.4,
             "narration": "Emperor Constantine XI Palaiologos died fighting in the streets [BEAT]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 15",
@@ -223,8 +223,8 @@
           },
           {
             "segment_id": 16,
-            "start_time": 481.5,
-            "end_time": 513.6,
+            "start_time": 140.4,
+            "end_time": 150.8,
             "narration": "The fall sent shockwaves through Christendom, cut off European trade routes to Asia (spurring the Age of Exploration), and established Istanbul as the Ottoman capital [PAUSE]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 16",
@@ -235,8 +235,8 @@
           },
           {
             "segment_id": 17,
-            "start_time": 513.6,
-            "end_time": 545.7,
+            "start_time": 150.8,
+            "end_time": 158.8,
             "narration": "Hagia Sophia was converted into a mosque",
             "visual_type": "title_card",
             "visual_prompt": "Title card for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -247,8 +247,8 @@
           },
           {
             "segment_id": 18,
-            "start_time": 545.7,
-            "end_time": 577.8,
+            "start_time": 158.8,
+            "end_time": 166.8,
             "narration": "The event is widely considered the end of the Middle Ages and the beginning of the early modern period",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 18",
@@ -259,8 +259,8 @@
           },
           {
             "segment_id": 19,
-            "start_time": 577.8,
-            "end_time": 609.9,
+            "start_time": 166.8,
+            "end_time": 177.6,
             "narration": "The Fall of Constantinople on May 29, 1453, marked the end of the Byzantine Empire after a 53-day siege by the Ottoman Empire under Sultan Mehmed II",
             "visual_type": "diagram",
             "visual_prompt": "Diagram related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -271,8 +271,8 @@
           },
           {
             "segment_id": 20,
-            "start_time": 609.9,
-            "end_time": 642.0,
+            "start_time": 177.6,
+            "end_time": 188.0,
             "narration": "The city's massive Theodosian Walls, which had protected it for over a thousand years, were breached by massive Ottoman cannons designed by the Hungarian engineer Orban",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 20",
@@ -283,8 +283,8 @@
           },
           {
             "segment_id": 21,
-            "start_time": 642.0,
-            "end_time": 674.1,
+            "start_time": 188.0,
+            "end_time": 196.0,
             "narration": "Emperor Constantine XI Palaiologos died fighting in the streets [PAUSE]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 21",
@@ -295,8 +295,8 @@
           },
           {
             "segment_id": 22,
-            "start_time": 674.1,
-            "end_time": 706.2,
+            "start_time": 196.0,
+            "end_time": 206.4,
             "narration": "The fall sent shockwaves through Christendom, cut off European trade routes to Asia (spurring the Age of Exploration), and established Istanbul as the Ottoman capital [BEAT]",
             "visual_type": "text_quote",
             "visual_prompt": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -307,8 +307,8 @@
           },
           {
             "segment_id": 23,
-            "start_time": 706.2,
-            "end_time": 738.3,
+            "start_time": 206.4,
+            "end_time": 214.4,
             "narration": "Hagia Sophia was converted into a mosque",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 23",
@@ -319,8 +319,8 @@
           },
           {
             "segment_id": 24,
-            "start_time": 738.3,
-            "end_time": 770.4,
+            "start_time": 214.4,
+            "end_time": 222.4,
             "narration": "The event is widely considered the end of the Middle Ages and the beginning of the early modern period",
             "visual_type": "map",
             "visual_prompt": "Map showing locations related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -331,8 +331,8 @@
           },
           {
             "segment_id": 25,
-            "start_time": 770.4,
-            "end_time": 802.5,
+            "start_time": 222.4,
+            "end_time": 233.2,
             "narration": "The Fall of Constantinople on May 29, 1453, marked the end of the Byzantine Empire after a 53-day siege by the Ottoman Empire under Sultan Mehmed II",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 25",
@@ -343,8 +343,8 @@
           },
           {
             "segment_id": 26,
-            "start_time": 802.5,
-            "end_time": 834.6,
+            "start_time": 233.2,
+            "end_time": 244.0,
             "narration": "The city's massive Theodosian Walls, which had protected it for over a thousand years, were breached by massive Ottoman cannons designed by the Hungarian engineer Orban [PAUSE]",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 26",
@@ -355,8 +355,8 @@
           },
           {
             "segment_id": 27,
-            "start_time": 834.6,
-            "end_time": 866.7,
+            "start_time": 244.0,
+            "end_time": 252.0,
             "narration": "Emperor Constantine XI Palaiologos died fighting in the streets",
             "visual_type": "title_card",
             "visual_prompt": "Title card for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
@@ -367,8 +367,8 @@
           },
           {
             "segment_id": 28,
-            "start_time": 866.7,
-            "end_time": 898.8,
+            "start_time": 252.0,
+            "end_time": 262.0,
             "narration": "The fall sent shockwaves through Christendom, cut off European trade routes to Asia (spurring the Age of Exploration), and established Istanbul as the Ottoman capital",
             "visual_type": "ken_burns",
             "visual_prompt": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 28",
@@ -390,13 +390,13 @@
         ]
       },
       "assets": {
-        "narration": "/tmp/f1a2b3c4_assets/narration.mp3",
-        "subtitles": "/tmp/f1a2b3c4_assets/subtitles.srt",
+        "narration": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/narration.mp3",
+        "subtitles": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/subtitles.srt",
         "images": [
           {
             "id": "img_00",
             "segment_id": 1,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_00.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_00.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 1",
             "url": "",
@@ -407,7 +407,7 @@
           {
             "id": "img_01",
             "segment_id": 2,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_01.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_01.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 2",
             "url": "",
@@ -418,7 +418,7 @@
           {
             "id": "img_02",
             "segment_id": 3,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_02.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_02.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 3",
             "url": "",
@@ -429,7 +429,7 @@
           {
             "id": "img_03",
             "segment_id": 4,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_03.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_03.jpg",
             "source": "gradient_fallback",
             "title": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -440,7 +440,7 @@
           {
             "id": "img_04",
             "segment_id": 5,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_04.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_04.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 5",
             "url": "",
@@ -451,7 +451,7 @@
           {
             "id": "img_05",
             "segment_id": 6,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_05.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_05.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 6",
             "url": "",
@@ -462,7 +462,7 @@
           {
             "id": "img_06",
             "segment_id": 7,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_06.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_06.jpg",
             "source": "gradient_fallback",
             "title": "Map showing locations related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -473,7 +473,7 @@
           {
             "id": "img_07",
             "segment_id": 8,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_07.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_07.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 8",
             "url": "",
@@ -484,7 +484,7 @@
           {
             "id": "img_08",
             "segment_id": 9,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_08.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_08.jpg",
             "source": "gradient_fallback",
             "title": "Diagram related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -495,7 +495,7 @@
           {
             "id": "img_09",
             "segment_id": 10,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_09.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_09.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 10",
             "url": "",
@@ -506,7 +506,7 @@
           {
             "id": "img_10",
             "segment_id": 11,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_10.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_10.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 11",
             "url": "",
@@ -517,7 +517,7 @@
           {
             "id": "img_11",
             "segment_id": 12,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_11.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_11.jpg",
             "source": "gradient_fallback",
             "title": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -528,7 +528,7 @@
           {
             "id": "img_12",
             "segment_id": 13,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_12.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_12.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 13",
             "url": "",
@@ -539,7 +539,7 @@
           {
             "id": "img_13",
             "segment_id": 14,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_13.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_13.jpg",
             "source": "gradient_fallback",
             "title": "Map showing locations related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -550,7 +550,7 @@
           {
             "id": "img_14",
             "segment_id": 15,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_14.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_14.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 15",
             "url": "",
@@ -561,7 +561,7 @@
           {
             "id": "img_15",
             "segment_id": 16,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_15.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_15.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 16",
             "url": "",
@@ -572,7 +572,7 @@
           {
             "id": "img_16",
             "segment_id": 17,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_16.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_16.jpg",
             "source": "gradient_fallback",
             "title": "Title card for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -583,7 +583,7 @@
           {
             "id": "img_17",
             "segment_id": 18,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_17.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_17.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 18",
             "url": "",
@@ -594,7 +594,7 @@
           {
             "id": "img_18",
             "segment_id": 19,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_18.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_18.jpg",
             "source": "gradient_fallback",
             "title": "Diagram related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -605,7 +605,7 @@
           {
             "id": "img_19",
             "segment_id": 20,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_19.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_19.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 20",
             "url": "",
@@ -616,7 +616,7 @@
           {
             "id": "img_20",
             "segment_id": 21,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_20.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_20.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 21",
             "url": "",
@@ -627,7 +627,7 @@
           {
             "id": "img_21",
             "segment_id": 22,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_21.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_21.jpg",
             "source": "gradient_fallback",
             "title": "Historical quote about The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -638,7 +638,7 @@
           {
             "id": "img_22",
             "segment_id": 23,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_22.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_22.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 23",
             "url": "",
@@ -649,7 +649,7 @@
           {
             "id": "img_23",
             "segment_id": 24,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_23.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_23.jpg",
             "source": "gradient_fallback",
             "title": "Map showing locations related to The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -660,7 +660,7 @@
           {
             "id": "img_24",
             "segment_id": 25,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_24.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_24.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 25",
             "url": "",
@@ -671,7 +671,7 @@
           {
             "id": "img_25",
             "segment_id": 26,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_25.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_25.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 26",
             "url": "",
@@ -682,7 +682,7 @@
           {
             "id": "img_26",
             "segment_id": 27,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_26.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_26.jpg",
             "source": "gradient_fallback",
             "title": "Title card for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
             "url": "",
@@ -693,7 +693,7 @@
           {
             "id": "img_27",
             "segment_id": 28,
-            "path": "/tmp/f1a2b3c4_assets/historical_images/fallback_27.jpg",
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/historical_images/fallback_27.jpg",
             "source": "gradient_fallback",
             "title": "Historical visualization for The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire, segment 28",
             "url": "",
@@ -703,7 +703,7 @@
           }
         ],
         "sfx": [],
-        "thumbnail": "/tmp/f1a2b3c4_assets/thumbnail.jpg"
+        "thumbnail": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/f1a2b3c4/thumbnail.jpg"
       },
       "render_output": null,
       "validation_result": null,
