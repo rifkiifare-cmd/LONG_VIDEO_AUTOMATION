@@ -304,8 +304,8 @@ def upload_video(video, config, state_manager):
     render_output = video.render_output or {}
 
     # Video files should be in local paths
-    video_path = Path(render_output.get("local_path", f"/tmp/{video_id}.mp4"))
-    thumbnail_path = Path(render_output.get("thumbnail_path", f"/tmp/{video_id}.jpg"))
+    video_path = Path(render_output.get("local_path", f".render/{video_id}/{video_id}.mp4"))
+    thumbnail_path = Path(render_output.get("thumbnail_path", f".render/{video_id}.jpg"))
 
     if not video_path.exists():
         return {"success": False, "error": f"Video file not found: {video_path}"}
