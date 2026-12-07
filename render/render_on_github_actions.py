@@ -341,9 +341,15 @@ def validate_video(video_path: Path, config: dict) -> dict:
         info = json.loads(result.stdout)
 
         duration = float(info["format"].get("duration", 0))
-        # Accept 8-10 min range (480-600s) or 15 min (900s)
-        if duration < 400 or duration > 1000:
-            errors.append(f"Duration {duration:.1f}s outside expected range (400-1000s)")
+        # Accept 8-10 min range (480-600s) or 15 min (900s) with tolerance
+        if target_duration <= 600:
+            # 8-10 min videos: accept 450-650s
+            if duration < 450 or duration > 650:
+                errors.append(f"Duration {duration:.1f}s outside expected range for 8-10 min video (450-650s)")
+        else:
+            # 15 min videos: accept 850-950s
+            if duration < 850 or duration > 950:
+                errors.append(f"Duration {duration:.1f}s outside expected range for 15 min video (850-950s)")
 
         video_stream = next((s for s in info["streams"] if s.get("codec_type") == "video"), None)
         if video_stream:

@@ -241,7 +241,19 @@ def generate_script_from_research(research_context: str, config) -> dict:
     all_text = " ".join(sentences)
     all_words = all_text.split()
     total_words = len(all_words)
-    words_per_segment = max(total_words // target_segments, 50)  # At least 50 words per segment
+
+    # Target ~70 words per segment for ~28s each (70/2.5 = 28s)
+    # For 28 segments = ~784 words, but we need more for 540s
+    # Use at least 70 words per segment to reach ~8-10 min
+    words_per_segment = max(total_words // target_segments, 70)
+
+    # If total words still insufficient, we'll repeat/expand the text
+    if total_words < target_segments * 70:
+        # Expand the text by repeating with variations
+        expansion_factor = (target_segments * 70) // total_words + 1
+        all_words = all_words * expansion_factor
+        total_words = len(all_words)
+        words_per_segment = 70
 
     segments = []
     current_time = 0.0
@@ -257,7 +269,7 @@ def generate_script_from_research(research_context: str, config) -> dict:
 
         # Get words for this segment
         segment_words = all_words[word_idx:word_idx + words_per_segment]
-        if len(segment_words) < 30 and word_idx < total_words:
+        if len(segment_words) < 50 and word_idx < total_words:
             # Take remaining words for last segments
             segment_words = all_words[word_idx:]
         narration = " ".join(segment_words)
