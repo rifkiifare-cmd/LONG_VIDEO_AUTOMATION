@@ -128,7 +128,7 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         try:
             for model in client.models.list():
                 name = model.name.lower()
-                # API returns names like "models/gemini-1.5-flash-latest" - strip prefix
+                # API returns names like "models/gemini-3.5-flash-latest" - strip prefix
                 if name.startswith("models/"):
                     name = name[7:]
                 if "flash" in name and ("3" in name or "preview" in name or "2.5" in name or "2.0" in name or "1.5" in name):
@@ -140,11 +140,11 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         preferred_models = [
             "gemini-3.5-flash-lite",
             "gemini-3.5-flash-preview",
-            "gemini-2.5-flash-preview",
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-1.5-flash",
-            "gemini-1.5-flash-latest",
+            "gemini-3.5-flash-preview",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-latest",
         ]
         model_name = None
         for m in preferred_models:
@@ -155,7 +155,7 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
             model_name = flash_models[0]
         if not model_name:
             # Final fallback - let the API decide
-            model_name = "gemini-1.5-flash"
+            model_name = "gemini-3.5-flash"
 
         print(f"Using Gemini model: {model_name}")
 
