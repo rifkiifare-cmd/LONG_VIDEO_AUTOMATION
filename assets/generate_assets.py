@@ -174,13 +174,13 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
 def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> list[dict]:
     """
     Download verified high-res historical images from multiple sources:
-    1. Wikimedia Commons API (primary)
-    2. Wikipedia API (page images)
-    3. DuckDuckGo HTML image search (fallback)
+    1. Wikimedia Commons API (primary) - tries multiple search results
+    2. Wikipedia API (page images) - tries multiple pages
+    3. DuckDuckGo HTML image search (fallback) - tries multiple results
 
     Uses the 'wikimedia_query' from each segment to search and fetch the best image.
-    NO solid color fallback images - FAILS if image cannot be downloaded.
-    Includes retry logic for rate limiting and aspect ratio filtering (landscape preferred).
+    NO solid color fallback images - FAILS only if ALL candidates from ALL sources exhausted.
+    Skips candidates that fail validation (aspect ratio, resolution) and continues to next.
     """
     images_dir = asset_dir / "historical_images"
     images_dir.mkdir(exist_ok=True)
@@ -193,116 +193,140 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
         if not query:
             raise ValueError(f"Segment {segment.get('segment_id', i+1)} missing required 'wikimedia_query' field")
 
-        # Try multiple image sources in order of preference
-        image_info = None
+        segment_id = segment.get("segment_id", i + 1)
+        print(f"Segment {segment_id}: Searching for image with query '{query}'")
 
-        # Source 1: Wikimedia Commons API (best for historical/public domain)
-        image_info = search_wikimedia_commons_with_retry(query)
-        if image_info:
-            print(f"Segment {i+1}: Found image via Wikimedia Commons")
+        # Collect all candidates from all sources in priority order
+        all_candidates = []
 
-        # Source 2: Wikipedia page image (if topic matches a Wikipedia page)
-        if not image_info:
-            image_info = search_wikipedia_page_image(query)
-            if image_info:
-                print(f"Segment {i+1}: Found image via Wikipedia page")
+        # Source 1: Wikimedia Commons API (primary) - get multiple candidates
+        commons_candidates = search_wikimedia_commons_candidates(query)
+        all_candidates.extend(commons_candidates)
+        if commons_candidates:
+            print(f"  Wikimedia Commons: {len(commons_candidates)} candidate(s)")
+
+        # Source 2: Wikipedia page images - get candidates from multiple pages
+        wiki_candidates = search_wikipedia_page_images(query)
+        all_candidates.extend(wiki_candidates)
+        if wiki_candidates:
+            print(f"  Wikipedia pages: {len(wiki_candidates)} candidate(s)")
 
         # Source 3: DuckDuckGo HTML image search (fallback)
-        if not image_info:
-            image_info = search_duckduckgo_images(query)
-            if image_info:
-                print(f"Segment {i+1}: Found image via DuckDuckGo")
+        ddg_candidates = search_duckduckgo_image_candidates(query)
+        all_candidates.extend(ddg_candidates)
+        if ddg_candidates:
+            print(f"  DuckDuckGo: {len(ddg_candidates)} candidate(s)")
 
-        # FAIL if no image found - no gradient fallback allowed
-        if not image_info:
+        if not all_candidates:
             raise RuntimeError(
-                f"Failed to download image for segment {segment.get('segment_id', i+1)} "
+                f"Failed to find any image candidates for segment {segment_id} "
                 f"with query '{query}'. Tried: Wikimedia Commons, Wikipedia, DuckDuckGo. "
                 f"Check network/API access and query quality."
             )
 
-        # Download the image with validation
-        url = image_info["url"]
-        try:
-            resp = requests.get(url, timeout=30, stream=True, headers={
-                "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
-            })
-            resp.raise_for_status()
+        # Try each candidate until one passes validation
+        image_downloaded = False
+        for candidate in all_candidates:
+            url = candidate["url"]
+            source = candidate.get("source", "unknown")
+            title = candidate.get("title", query)
 
-            content_type = resp.headers.get("Content-Type", "")
-            if not content_type.startswith("image/"):
-                raise ValueError(f"Not an image: {content_type}")
+            try:
+                print(f"  Trying candidate from {source}: {title[:60]}...")
+                resp = requests.get(url, timeout=30, stream=True, headers={
+                    "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
+                })
+                resp.raise_for_status()
 
-            ext = ".jpg"
-            if "png" in content_type:
-                ext = ".png"
-            elif "webp" in content_type:
-                ext = ".webp"
+                content_type = resp.headers.get("Content-Type", "")
+                if not content_type.startswith("image/"):
+                    print(f"    Skip: Not an image ({content_type})")
+                    continue
 
-            url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
-            filename = f"hist_{i:02d}_{url_hash}{ext}"
-            filepath = images_dir / filename
+                ext = ".jpg"
+                if "png" in content_type:
+                    ext = ".png"
+                elif "webp" in content_type:
+                    ext = ".webp"
 
-            with open(filepath, "wb") as f:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    f.write(chunk)
+                url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
+                filename = f"hist_{i:02d}_{url_hash}{ext}"
+                filepath = images_dir / filename
 
-            # Verify image quality (min 800px width, landscape aspect ratio preferred)
-            with Image.open(filepath) as img:
-                if img.width < 800 or img.height < 600:
-                    filepath.unlink()
-                    raise ValueError(f"Image too small: {img.width}x{img.height}")
+                with open(filepath, "wb") as f:
+                    for chunk in resp.iter_content(chunk_size=8192):
+                        f.write(chunk)
 
-                # Check aspect ratio - prefer landscape (16:9 or 4:3) for video
-                aspect = img.width / img.height
-                if aspect < 0.75:  # Too tall/portrait
-                    filepath.unlink()
-                    raise ValueError(f"Image aspect ratio too tall: {aspect:.2f} (need landscape)")
+                # Verify image quality (min 800px width, landscape aspect ratio preferred)
+                with Image.open(filepath) as img:
+                    if img.width < 800 or img.height < 600:
+                        filepath.unlink()
+                        print(f"    Skip: Image too small ({img.width}x{img.height})")
+                        continue
 
-                width, height = img.width, img.height
+                    # Check aspect ratio - prefer landscape (16:9 or 4:3) for video
+                    aspect = img.width / img.height
+                    if aspect < 0.75:  # Too tall/portrait
+                        filepath.unlink()
+                        print(f"    Skip: Aspect ratio too tall ({aspect:.2f}, need >= 0.75)")
+                        continue
 
-            downloaded.append({
-                "id": f"img_{i:02d}",
-                "segment_id": segment.get("segment_id", i + 1),
-                "path": str(filepath),
-                "source": image_info.get("source", "unknown"),
-                "title": image_info.get("title", query),
-                "url": url,
-                "width": width,
-                "height": height,
-                "is_fallback": False,
-            })
-            print(f"Downloaded image: {filename} ({width}x{height}) from {image_info.get('source')}")
+                    width, height = img.width, img.height
 
-        except Exception as e:
-            print(f"Failed to download {url}: {e}")
-            # NO fallback - raise the error to fail the pipeline
-            raise RuntimeError(f"Image download failed for segment {segment.get('segment_id', i+1)}: {e}")
+                # Success! Valid landscape image downloaded
+                downloaded.append({
+                    "id": f"img_{i:02d}",
+                    "segment_id": segment_id,
+                    "path": str(filepath),
+                    "source": source,
+                    "title": title,
+                    "url": url,
+                    "width": width,
+                    "height": height,
+                    "is_fallback": False,
+                })
+                print(f"  Downloaded: {filename} ({width}x{height}, aspect={width/height:.2f}) from {source}")
+                image_downloaded = True
+                break  # Stop trying candidates for this segment
+
+            except Exception as e:
+                print(f"    Skip: Download/validation failed: {e}")
+                # Continue to next candidate
+                continue
+
+        if not image_downloaded:
+            raise RuntimeError(
+                f"All image candidates exhausted for segment {segment_id} (query: '{query}'). "
+                f"Tried {len(all_candidates)} candidate(s) from Wikimedia Commons, Wikipedia, DuckDuckGo. "
+                f"All failed validation (too small, wrong aspect ratio, or download error)."
+            )
 
     print(f"Prepared {len(downloaded)} images (all from real sources, zero fallbacks)")
     return downloaded
 
 
-def search_wikimedia_commons_with_retry(query: str, max_retries: int = 3) -> dict | None:
-    """Search Wikimedia Commons API with retry logic for rate limiting."""
+def search_wikimedia_commons_with_retry(query: str, max_retries: int = 3) -> list[dict]:
+    """Search Wikimedia Commons API with retry logic for rate limiting. Returns list of candidates."""
     import time
 
     for attempt in range(max_retries):
-        result = search_wikimedia_commons(query)
-        if result is not None:
-            return result
+        candidates = search_wikimedia_commons(query)
+        if candidates:
+            return candidates
         if attempt < max_retries - 1:
             wait_time = 2 ** attempt  # 1s, 2s, 4s
             print(f"Wikimedia search retry {attempt + 1}/{max_retries} after {wait_time}s...")
             time.sleep(wait_time)
-    return None
+    return []
 
 
-def search_wikipedia_page_image(query: str) -> dict | None:
+def search_wikipedia_page_images(query: str) -> list[dict]:
     """
-    Search Wikipedia for a page matching the query and get its main image.
-    Uses Wikipedia REST API to get page thumbnail.
+    Search Wikipedia for pages matching the query and get their main images.
+    Returns list of candidate dicts from multiple pages.
     """
+    candidates = []
+
     # First, search for relevant Wikipedia pages
     search_url = "https://en.wikipedia.org/w/api.php"
     params = {
@@ -310,7 +334,7 @@ def search_wikipedia_page_image(query: str) -> dict | None:
         "format": "json",
         "list": "search",
         "srsearch": query,
-        "srlimit": 3,
+        "srlimit": 5,  # Check more pages for candidates
         "srinfo": "totalhits",
     }
 
@@ -323,7 +347,7 @@ def search_wikipedia_page_image(query: str) -> dict | None:
 
         results = data.get("query", {}).get("search", [])
         if not results:
-            return None
+            return candidates
 
         # For each result, try to get the page image
         for result in results:
@@ -334,13 +358,14 @@ def search_wikipedia_page_image(query: str) -> dict | None:
             # Get page image info
             img_info = get_wikipedia_page_image(page_title)
             if img_info:
-                return img_info
+                img_info["source"] = "wikipedia_page"
+                candidates.append(img_info)
 
-        return None
+        return candidates
 
     except Exception as e:
         print(f"Wikipedia page search failed for '{query}': {e}")
-        return None
+        return candidates
 
 
 def get_wikipedia_page_image(page_title: str) -> dict | None:
@@ -397,12 +422,14 @@ def get_wikipedia_page_image(page_title: str) -> dict | None:
         return None
 
 
-def search_duckduckgo_images(query: str) -> dict | None:
+def search_duckduckgo_image_candidates(query: str) -> list[dict]:
     """
     Search DuckDuckGo HTML for images.
     Uses the HTML endpoint (not JS) with proper headers.
-    Filters for landscape aspect ratio and minimum size.
+    Returns list of candidate dicts (does not validate dimensions here - done at download time).
     """
+    candidates = []
+
     # DuckDuckGo HTML image search
     search_url = "https://duckduckgo.com/html/"
     params = {
@@ -428,7 +455,7 @@ def search_duckduckgo_images(query: str) -> dict | None:
         img_pattern = r'class="tile--img__img"[^>]*src="([^"]+)"[^>]*alt="([^"]*)"'
         matches = re.findall(img_pattern, html)
 
-        for src, alt in matches[:10]:
+        for src, alt in matches[:15]:  # Check more results
             # Skip tracking pixels and tiny images
             if "pixel" in src.lower() or "tracking" in src.lower():
                 continue
@@ -440,7 +467,7 @@ def search_duckduckgo_images(query: str) -> dict | None:
             if img_url.startswith("//"):
                 img_url = "https:" + img_url
 
-            # Validate the image
+            # Basic validation via HEAD request
             try:
                 head_resp = requests.head(img_url, timeout=10, headers={
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -450,25 +477,26 @@ def search_duckduckgo_images(query: str) -> dict | None:
                     if content_type.startswith("image/"):
                         content_length = head_resp.headers.get("Content-Length")
                         if content_length and int(content_length) > 50000:  # At least 50KB
-                            return {
+                            candidates.append({
                                 "url": img_url,
                                 "title": alt or query,
                                 "source": "duckduckgo",
-                            }
+                            })
             except Exception:
                 continue
 
-        return None
+        return candidates
 
     except Exception as e:
         print(f"DuckDuckGo image search failed for '{query}': {e}")
-        return None
+        return candidates
 
 
-def search_wikimedia_commons(query: str) -> dict | None:
+def search_wikimedia_commons(query: str) -> list[dict]:
     """
-    Search Wikimedia Commons API for a relevant historical image.
-    Returns dict with 'url' and 'title' or None if not found.
+    Search Wikimedia Commons API for relevant historical images.
+    Returns list of candidate dicts with 'url', 'title', 'source', 'width', 'height'.
+    Tries multiple search results, returns all valid candidates.
     """
     # Wikimedia Commons API search
     search_url = "https://commons.wikimedia.org/w/api.php"
@@ -478,20 +506,24 @@ def search_wikimedia_commons(query: str) -> dict | None:
         "list": "search",
         "srsearch": query,
         "srnamespace": 6,  # File namespace
-        "srlimit": 5,
+        "srlimit": 10,  # Get more results to have fallback candidates
         "srinfo": "totalhits",
     }
 
+    candidates = []
+
     try:
-        resp = requests.get(search_url, params=params, timeout=15, headers={"User-Agent": "LONG_VIDEO_AUTOMATION/1.0"})
+        resp = requests.get(search_url, params=params, timeout=15, headers={
+            "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
+        })
         resp.raise_for_status()
         data = resp.json()
 
         results = data.get("query", {}).get("search", [])
         if not results:
-            return None
+            return candidates
 
-        # Get the first result's file page to extract image URL
+        # Get file info for each result (up to 10)
         for result in results:
             title = result.get("title", "")
             if not title.startswith("File:"):
@@ -500,13 +532,14 @@ def search_wikimedia_commons(query: str) -> dict | None:
             # Get file info (URL, dimensions, etc.)
             file_info = get_file_info(title)
             if file_info:
-                return file_info
+                file_info["source"] = "wikimedia_commons"
+                candidates.append(file_info)
 
-        return None
+        return candidates
 
     except Exception as e:
         print(f"Wikimedia search failed for '{query}': {e}")
-        return None
+        return candidates
 
 
 def get_file_info(file_title: str) -> dict | None:
