@@ -60,6 +60,9 @@ def render_video_github_actions(video, config, state_manager):
         # 3. Download/prepare scene images
         scene_images = prepare_scene_images(script, assets, work_dir, config)
 
+        # 3b. Generate Manim animated scenes (maps, timelines, charts)
+        manim_clips = generate_manim_scenes(script, work_dir, config)
+
         # 4. Create scene clips for each scene (handles all visual types)
         scene_clips = []
         for i, scene in enumerate(script.get("scenes", [])):
