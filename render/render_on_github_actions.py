@@ -583,15 +583,20 @@ def create_title_card_clip(scene: dict, duration: float, width: int, height: int
     except:
         title_font = ImageFont.load_default()
 
+    def hex_to_rgb(hex_color: str):
+        hex_color = hex_color.lstrip('#')
+        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
     txt = TextClip(
         text=text,
         font_size=60,
-        color=fg_color,  # Pass hex string directly
+        color=hex_to_rgb(fg_color),  # Pass RGB tuple instead of hex string
         font=font_path,  # Use file path if found
         method="caption",
         size=(width * 0.8, None),
     ).with_duration(duration).with_position("center")
 
+    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
     final = CompositeVideoClip([bg, txt])
     try:
         final.write_videofile(
