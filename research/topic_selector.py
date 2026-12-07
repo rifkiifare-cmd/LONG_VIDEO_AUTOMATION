@@ -172,7 +172,7 @@ Year: {topic.get('year', '')}
 Description: {topic.get('description') or topic.get('raw_text', '')[:500]}
 Return only a number between 0.0 and 1.0."""
         resp = self.gemini.models.generate_content(
-            model="gemini-1.5-flash",
+            model="gemini-1.5-flash-latest",
             contents=prompt,
             config=types.GenerateContentConfig(temperature=0.1, max_output_tokens=10),
         )
@@ -416,7 +416,7 @@ async def do_deep_research(topic: str, user_agent: str, gemini_api_key: str | No
 Include: key dates, people, locations, events, significance.
 Format as JSON with fields: entities (list of {{label, description, type}}), timeline (list of {{date, event}}), key_facts (list of strings)."""
             resp = client.models.generate_content(
-                model="gemini-1.5-flash",
+                model="gemini-1.5-flash-latest",
                 contents=prompt,
                 config=types.GenerateContentConfig(temperature=0.3, max_output_tokens=2000, response_mime_type="application/json"),
             )

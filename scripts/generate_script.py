@@ -132,13 +132,13 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         except Exception:
             pass
 
-        # Prefer newest flash models
+        # Prefer newest flash models (current as of 2026)
         preferred_models = [
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash-preview",
             "gemini-2.5-flash-preview-05-20",
             "gemini-2.5-flash-preview",
-            "gemini-2.5-flash",
-            "gemini-3-flash-preview",
-            "gemini-3-flash",
+            "gemini-2.0-flash-exp",
             "gemini-1.5-flash-latest",
             "gemini-1.5-flash",
         ]
@@ -150,7 +150,7 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         if not model_name and flash_models:
             model_name = flash_models[0]
         if not model_name:
-            # Final fallback to a known working model
+            # Final fallback - let the API decide
             model_name = "gemini-1.5-flash-latest"
 
         print(f"Using Gemini model: {model_name}")
