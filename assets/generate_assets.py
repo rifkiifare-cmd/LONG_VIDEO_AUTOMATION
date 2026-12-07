@@ -2,9 +2,10 @@
 """
 Asset Generation for LONG_VIDEO_AUTOMATION.
 Generates narration audio (edge-tts), downloads real public-domain historical images
-from Wikipedia/Wikimedia Commons API + DuckDuckGo image search with proper User-Agent headers,
-aspect ratio filtering, and multi-tier fallback queries. Creates SRT subtitles.
-NO solid color fallback images - fails if image cannot be downloaded.
+from multiple free archive sources with policy-compliant headers, rate limiting,
+and robust fallback chains. Creates SRT subtitles.
+NO solid color fallback images - fails only if ALL sources exhausted.
+Sources: Wikimedia Commons (generator API), Wikipedia, Library of Congress, Internet Archive, DDGS.
 """
 from __future__ import annotations
 import asyncio
@@ -21,6 +22,27 @@ import edge_tts
 import pysubs2
 import requests
 from PIL import Image, ImageDraw, ImageFont
+
+# Optional: ddgs for DuckDuckGo (more reliable than HTML scraping)
+try:
+    from ddgs import DDGS
+    DDGS_AVAILABLE = True
+except ImportError:
+    DDGS_AVAILABLE = False
+    DDGS = None
+
+
+# Wikimedia-compliant headers and rate limiting constants
+WIKIMEDIA_USER_AGENT = "HistoryDocumentaryBot/1.0 (https://github.com/rifkiifare-cmd/LONG_VIDEO_AUTOMATION; contact@example.com)"
+REQUEST_DELAY = 1.5  # Polite delay between API calls (seconds)
+MAX_RETRIES = 3
+RETRY_BACKOFF = [5, 15]  # Exponential backoff for 429: 5s, 15s
+
+# Session with default headers for connection reuse
+def _make_session() -> requests.Session:
+    s = requests.Session()
+    s.headers.update({"User-Agent": WIKIMEDIA_USER_AGENT})
+    return s
 
 
 def _c(config, path: str, default=None):
@@ -173,10 +195,13 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
 
 def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> list[dict]:
     """
-    Download verified high-res historical images from multiple sources:
-    1. Wikimedia Commons API (primary) - tries multiple search results
-    2. Wikipedia API (page images) - tries multiple pages
-    3. DuckDuckGo HTML image search (fallback) - tries multiple results
+    Download verified high-res historical images from multiple free archive sources.
+    Source priority chain (all policy-compliant, rate-limited):
+    1. Wikimedia Commons (generator API, single call, gsrlimit=25)
+    2. Library of Congress Prints & Photographs API
+    3. Internet Archive Advanced Search
+    4. Wikipedia page images (for context images)
+    5. DDGS (DuckDuckGo) library search
 
     Uses the 'wikimedia_query' from each segment to search and fetch the best image.
     NO solid color fallback images - FAILS only if ALL candidates from ALL sources exhausted.
@@ -199,45 +224,37 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
         # Collect all candidates from all sources in priority order
         all_candidates = []
 
-        # Source 1: Wikimedia Commons API (primary) - get multiple candidates
-        # Try primary query first
+        # Source 1: Wikimedia Commons generator API (single call, 25 candidates)
         commons_candidates = search_wikimedia_commons(query)
         all_candidates.extend(commons_candidates)
 
-        # If not enough candidates, try simplified fallback queries
-        if len(commons_candidates) < 3:
-            fallback_queries = generate_fallback_queries(query)
-            for fb_query in fallback_queries:
-                fb_candidates = search_wikimedia_commons(fb_query)
-                all_candidates.extend(fb_candidates)
-                if fb_candidates:
-                    print(f"  Wikimedia Commons (fallback '{fb_query}'): {len(fb_candidates)} candidate(s)")
+        # Source 2: Library of Congress (no rate limits, high-quality historical)
+        loc_candidates = search_library_of_congress(query)
+        all_candidates.extend(loc_candidates)
 
-        if commons_candidates or any(c.get("source") == "wikimedia_commons" for c in all_candidates):
-            print(f"  Wikimedia Commons total: {len([c for c in all_candidates if c.get('source') == 'wikimedia_commons'])} candidate(s)")
+        # Source 3: Internet Archive (vast public domain collection)
+        ia_candidates = search_internet_archive(query)
+        all_candidates.extend(ia_candidates)
 
-        # Source 2: Wikipedia page images - get candidates from multiple pages
+        # Source 4: Wikipedia page images (context/illustration images)
         wiki_candidates = search_wikipedia_page_images(query)
         all_candidates.extend(wiki_candidates)
-        if wiki_candidates:
-            print(f"  Wikipedia pages: {len(wiki_candidates)} candidate(s)")
 
-        # Source 3: DuckDuckGo HTML image search (fallback) - use simplified queries
-        ddg_query = simplify_query_for_ddg(query)
-        ddg_candidates = search_duckduckgo_image_candidates(ddg_query)
-        all_candidates.extend(ddg_candidates)
-        if ddg_candidates:
-            print(f"  DuckDuckGo: {len(ddg_candidates)} candidate(s)")
+        # Source 5: DDGS (DuckDuckGo via library)
+        ddgs_candidates = search_ddgs_images(query)
+        all_candidates.extend(ddgs_candidates)
 
         if not all_candidates:
             raise RuntimeError(
                 f"Failed to find any image candidates for segment {segment_id} "
-                f"with query '{query}'. Tried: Wikimedia Commons, Wikipedia, DuckDuckGo. "
-                f"Check network/API access and query quality."
+                f"with query '{query}'. Tried: Wikimedia Commons, Library of Congress, "
+                f"Internet Archive, Wikipedia, DDGS. Check network/API access and query quality."
             )
 
         # Try each candidate until one passes validation
         image_downloaded = False
+        session = _make_session()
+
         for candidate in all_candidates:
             url = candidate["url"]
             source = candidate.get("source", "unknown")
@@ -245,9 +262,7 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
 
             try:
                 print(f"  Trying candidate from {source}: {title[:60]}...")
-                resp = requests.get(url, timeout=30, stream=True, headers={
-                    "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
-                })
+                resp = session.get(url, timeout=30, stream=True)
                 resp.raise_for_status()
 
                 content_type = resp.headers.get("Content-Type", "")
@@ -316,7 +331,7 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
             else:
                 raise RuntimeError(
                     f"All image candidates exhausted for segment {segment_id} (query: '{query}'). "
-                    f"Tried {len(all_candidates)} candidate(s) from Wikimedia Commons, Wikipedia, DuckDuckGo. "
+                    f"Tried {len(all_candidates)} candidate(s) from all sources. "
                     f"All failed validation. No adjacent segment image available for reuse."
                 )
 
@@ -366,40 +381,6 @@ def try_reuse_adjacent_image(downloaded: list, current_segment_id: int, images_d
     return None
 
 
-def generate_fallback_queries(query: str) -> list[str]:
-    """Generate simplified fallback queries from the original query."""
-    words = query.split()
-    fallbacks = []
-
-    # 2-3 word combinations
-    if len(words) >= 3:
-        fallbacks.append(" ".join(words[:3]))  # First 3 words
-        fallbacks.append(" ".join(words[-3:]))  # Last 3 words
-    if len(words) >= 2:
-        fallbacks.append(" ".join(words[:2]))  # First 2 words
-        fallbacks.append(" ".join(words[-2:]))  # Last 2 words
-
-    # Key historical terms that often yield good results
-    historical_terms = ["battle", "painting", "portrait", "map", "photograph", "illustration", "drawing", "engraving"]
-    for term in historical_terms:
-        if term in query.lower():
-            # Try just the main subject + term
-            main_words = [w for w in words if w.lower() not in ["the", "a", "an", "of", "and", "in", "on", "at", "to", "for"]]
-            if len(main_words) >= 1:
-                fallbacks.append(f"{main_words[0]} {term}")
-            break
-
-    # Remove duplicates while preserving order
-    seen = set()
-    unique_fallbacks = []
-    for q in fallbacks:
-        if q not in seen and q != query:
-            seen.add(q)
-            unique_fallbacks.append(q)
-
-    return unique_fallbacks[:4]  # Limit to 4 fallback queries
-
-
 def simplify_query_for_ddg(query: str) -> str:
     """Simplify query for DuckDuckGo (2-4 words, historical focus)."""
     words = query.split()
@@ -410,19 +391,308 @@ def simplify_query_for_ddg(query: str) -> str:
     return " ".join(filtered[:4])
 
 
-def search_wikimedia_commons_with_retry(query: str, max_retries: int = 3) -> list[dict]:
-    """Search Wikimedia Commons API with retry logic for rate limiting. Returns list of candidates."""
-    import time
+def _rate_limited_get(session: requests.Session, url: str, params: dict, timeout: int = 20) -> requests.Response | None:
+    """GET with rate limiting, 429 handling with Retry-After, and polite delay."""
+    time.sleep(REQUEST_DELAY)  # Polite delay before each request
+    for attempt in range(MAX_RETRIES):
+        try:
+            resp = session.get(url, params=params, timeout=timeout)
+            if resp.status_code == 429:
+                # Handle rate limit with Retry-After header or exponential backoff
+                retry_after = resp.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    wait = min(int(retry_after), 30)
+                else:
+                    wait = RETRY_BACKOFF[attempt] if attempt < len(RETRY_BACKOFF) else 15
+                print(f"  Rate limited (429), waiting {wait}s... (attempt {attempt + 1}/{MAX_RETRIES})")
+                time.sleep(wait)
+                continue
+            resp.raise_for_status()
+            return resp
+        except requests.Timeout:
+            print(f"  Request timeout (attempt {attempt + 1}/{MAX_RETRIES})")
+            if attempt < MAX_RETRIES - 1:
+                time.sleep(2 ** attempt)
+        except requests.RequestException as e:
+            if attempt == MAX_RETRIES - 1:
+                print(f"  Request failed: {e}")
+            elif attempt < MAX_RETRIES - 1:
+                time.sleep(2 ** attempt)
+    return None
 
-    for attempt in range(max_retries):
-        candidates = search_wikimedia_commons(query)
-        if candidates:
-            return candidates
-        if attempt < max_retries - 1:
-            wait_time = 2 ** attempt  # 1s, 2s, 4s
-            print(f"Wikimedia search retry {attempt + 1}/{max_retries} after {wait_time}s...")
-            time.sleep(wait_time)
-    return []
+
+def search_wikimedia_commons(query: str) -> list[dict]:
+    """
+    Search Wikimedia Commons API using generator for efficient single-call retrieval.
+    Uses action=query&generator=search&gsrnamespace=6&prop=imageinfo&iiprop=url|size
+    to fetch up to 25 candidates with direct URLs and dimensions in ONE API call.
+    Returns list of candidate dicts with 'url', 'title', 'source', 'width', 'height'.
+    """
+    session = _make_session()
+    api_url = "https://commons.wikimedia.org/w/api.php"
+    params = {
+        "action": "query",
+        "format": "json",
+        "generator": "search",
+        "gsrsearch": query,
+        "gsrnamespace": 6,  # File namespace
+        "gsrlimit": 25,     # Up to 25 candidates in ONE call
+        "prop": "imageinfo",
+        "iiprop": "url|size|mime",
+        "iiurlwidth": 1920,  # Thumbnail width for large images
+    }
+
+    candidates = []
+
+    resp = _rate_limited_get(session, api_url, params)
+    if not resp:
+        return candidates
+
+    try:
+        data = resp.json()
+        pages = data.get("query", {}).get("pages", {})
+
+        for page_id, page_info in pages.items():
+            if page_id == "-1":
+                continue
+
+            title = page_info.get("title", "")
+            if not title.startswith("File:"):
+                continue
+
+            imageinfo = page_info.get("imageinfo", [])
+            if not imageinfo:
+                continue
+
+            info = imageinfo[0]
+            url = info.get("url")
+            if not url:
+                continue
+
+            width = info.get("width", 0)
+            height = info.get("height", 0)
+
+            # Filter minimum size early
+            if width < 800 or height < 600:
+                continue
+
+            # Check aspect ratio (landscape preferred for video)
+            aspect = width / height if height > 0 else 0
+            if aspect < 0.75:
+                continue
+
+            candidates.append({
+                "url": url,
+                "title": title.replace("File:", ""),
+                "width": width,
+                "height": height,
+                "source": "wikimedia_commons",
+            })
+
+        print(f"  Wikimedia Commons: {len(candidates)} valid landscape candidate(s) from generator API")
+        return candidates
+
+    except Exception as e:
+        print(f"Wikimedia generator search failed for '{query}': {e}")
+        return candidates
+
+
+def search_library_of_congress(query: str) -> list[dict]:
+    """
+    Search Library of Congress Prints & Photographs API.
+    Uses the standardized API endpoint: https://www.loc.gov/collections/prints-and-photographs/?q={query}&fo=json&c=15
+    Returns high-res historical images with no rate limits on GitHub Actions.
+    """
+    session = _make_session()
+    # LoC needs a standard browser user agent
+    session.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"})
+    # Use the collection-specific endpoint which is more reliable
+    api_url = "https://www.loc.gov/collections/prints-and-photographs/"
+    params = {
+        "q": query,
+        "fo": "json",
+        "c": 15,  # Number of results
+    }
+
+    candidates = []
+
+    resp = _rate_limited_get(session, api_url, params, timeout=30)
+    if not resp:
+        return candidates
+
+    try:
+        data = resp.json()
+        results = data.get("results", [])
+
+        for item in results:
+            # Get the largest available image URL
+            image_url = None
+            # LoC provides multiple sizes; prefer original or largest
+            for key in ["original", "large", "medium", "thumbnail"]:
+                if key in item and item[key]:
+                    image_url = item[key]
+                    break
+
+            if not image_url:
+                continue
+
+            # Ensure full URL
+            if image_url.startswith("//"):
+                image_url = "https:" + image_url
+            elif image_url.startswith("/"):
+                image_url = "https://www.loc.gov" + image_url
+
+            title = item.get("title", query)
+            width = item.get("width", 0)
+            height = item.get("height", 0)
+
+            # Validate minimum size
+            if width < 800 or height < 600:
+                continue
+
+            aspect = width / height if height > 0 else 0
+            if aspect < 0.75:
+                continue
+
+            candidates.append({
+                "url": image_url,
+                "title": title,
+                "width": width,
+                "height": height,
+                "source": "library_of_congress",
+            })
+
+        print(f"  Library of Congress: {len(candidates)} valid landscape candidate(s)")
+        return candidates
+
+    except Exception as e:
+        print(f"Library of Congress search failed for '{query}': {e}")
+        return candidates
+
+
+def search_internet_archive(query: str) -> list[dict]:
+    """
+    Search Internet Archive Advanced Search for images.
+    Endpoint: https://archive.org/advancedsearch.php?q={query}+AND+mediatype:image&fl[]=identifier,title&rows=15&output=json
+    Returns item identifiers; construct image URLs as https://archive.org/services/img/{identifier}
+    """
+    session = _make_session()
+    api_url = "https://archive.org/advancedsearch.php"
+    params = {
+        "q": f"{query} AND mediatype:image",
+        "fl[]": ["identifier", "title"],
+        "rows": 15,
+        "output": "json",
+    }
+
+    candidates = []
+
+    resp = _rate_limited_get(session, api_url, params, timeout=30)
+    if not resp:
+        return candidates
+
+    try:
+        data = resp.json()
+        docs = data.get("response", {}).get("docs", [])
+
+        for doc in docs:
+            identifier = doc.get("identifier")
+            title = doc.get("title", query)
+            if not identifier:
+                continue
+
+            # Construct the service image URL (thumbnail/representation)
+            image_url = f"https://archive.org/services/img/{identifier}"
+
+            # We need to verify this is a valid image - use HEAD request
+            try:
+                head = session.head(image_url, timeout=10)
+                if head.status_code != 200:
+                    continue
+                content_type = head.headers.get("Content-Type", "")
+                if not content_type.startswith("image/"):
+                    continue
+            except Exception:
+                continue
+
+            candidates.append({
+                "url": image_url,
+                "title": title,
+                "width": 1920,  # IA service images are typically large enough
+                "height": 1080,
+                "source": "internet_archive",
+            })
+
+        print(f"  Internet Archive: {len(candidates)} candidate(s)")
+        return candidates
+
+    except Exception as e:
+        print(f"Internet Archive search failed for '{query}': {e}")
+        return candidates
+
+
+def search_ddgs_images(query: str) -> list[dict]:
+    """
+    Search DuckDuckGo using the ddgs library (more reliable than HTML scraping).
+    Uses DDGS().images() with proper timeout and user agent.
+    Handles known library bugs gracefully.
+    """
+    candidates = []
+
+    if not DDGS_AVAILABLE:
+        print("  ddgs library not available, skipping DDGS search")
+        return candidates
+
+    try:
+        # Simplify query for better results
+        ddg_query = simplify_query_for_ddg(query)
+        ddgs = DDGS(timeout=8)  # Short 8s timeout as requested
+
+        # ddgs.images returns generator; get up to 15 results
+        results = list(ddgs.images(ddg_query, max_results=15))
+
+        for r in results:
+            try:
+                url = r.get("image") or r.get("thumbnail") or r.get("url")
+                if not url:
+                    continue
+
+                title = r.get("title", query)
+
+                # Handle potential type mismatch bugs in ddgs library
+                try:
+                    width = int(r.get("width", 0))
+                    height = int(r.get("height", 0))
+                except (TypeError, ValueError):
+                    # ddgs library bug: sometimes returns strings or mixed types
+                    width = 0
+                    height = 0
+
+                # Basic validation (skip if dimensions unknown)
+                if width < 800 or height < 600:
+                    continue
+
+                aspect = width / height if height > 0 else 0
+                if aspect < 0.75:
+                    continue
+
+                candidates.append({
+                    "url": url,
+                    "title": title,
+                    "width": width,
+                    "height": height,
+                    "source": "duckduckgo",
+                })
+            except Exception:
+                # Skip malformed result entries
+                continue
+
+        print(f"  DDGS (DuckDuckGo): {len(candidates)} valid landscape candidate(s)")
+        return candidates
+
+    except Exception as e:
+        print(f"DDGS image search failed for '{query}': {e}")
+        return candidates
 
 
 def search_wikipedia_page_images(query: str) -> list[dict]:
@@ -430,6 +700,7 @@ def search_wikipedia_page_images(query: str) -> list[dict]:
     Search Wikipedia for pages matching the query and get their main images.
     Returns list of candidate dicts from multiple pages.
     """
+    session = _make_session()
     candidates = []
 
     # First, search for relevant Wikipedia pages
@@ -443,13 +714,12 @@ def search_wikipedia_page_images(query: str) -> list[dict]:
         "srinfo": "totalhits",
     }
 
-    try:
-        resp = requests.get(search_url, params=params, timeout=15, headers={
-            "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
-        })
-        resp.raise_for_status()
-        data = resp.json()
+    resp = _rate_limited_get(session, search_url, params)
+    if not resp:
+        return candidates
 
+    try:
+        data = resp.json()
         results = data.get("query", {}).get("search", [])
         if not results:
             return candidates
@@ -475,6 +745,7 @@ def search_wikipedia_page_images(query: str) -> list[dict]:
 
 def get_wikipedia_page_image(page_title: str) -> dict | None:
     """Get the main image from a Wikipedia page."""
+    session = _make_session()
     api_url = "https://en.wikipedia.org/w/api.php"
     params = {
         "action": "query",
@@ -486,13 +757,12 @@ def get_wikipedia_page_image(page_title: str) -> dict | None:
         "pilimit": 1,
     }
 
-    try:
-        resp = requests.get(api_url, params=params, timeout=15, headers={
-            "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
-        })
-        resp.raise_for_status()
-        data = resp.json()
+    resp = _rate_limited_get(session, api_url, params)
+    if not resp:
+        return None
 
+    try:
+        data = resp.json()
         pages = data.get("query", {}).get("pages", {})
         for page_id, page_info in pages.items():
             if page_id == "-1":
@@ -506,7 +776,6 @@ def get_wikipedia_page_image(page_title: str) -> dict | None:
                     "title": page_title,
                     "width": original["width"],
                     "height": original["height"],
-                    "source": "wikipedia_page",
                 }
 
             # Fallback to thumbnail
@@ -517,7 +786,6 @@ def get_wikipedia_page_image(page_title: str) -> dict | None:
                     "title": page_title,
                     "width": thumbnail["width"],
                     "height": thumbnail["height"],
-                    "source": "wikipedia_page",
                 }
 
         return None
@@ -525,126 +793,6 @@ def get_wikipedia_page_image(page_title: str) -> dict | None:
     except Exception as e:
         print(f"Wikipedia page image fetch failed for '{page_title}': {e}")
         return None
-
-
-def search_duckduckgo_image_candidates(query: str) -> list[dict]:
-    """
-    Search DuckDuckGo HTML for images.
-    Uses the HTML endpoint (not JS) with proper headers.
-    Returns list of candidate dicts (does not validate dimensions here - done at download time).
-    """
-    candidates = []
-
-    # DuckDuckGo HTML image search
-    search_url = "https://duckduckgo.com/html/"
-    params = {
-        "q": f"{query} historical painting photograph public domain",
-        "kl": "us-en",
-        "iax": "images",
-        "ia": "images",
-    }
-
-    try:
-        resp = requests.get(search_url, params=params, timeout=20, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.5",
-        })
-        resp.raise_for_status()
-
-        # Parse HTML for image results
-        html = resp.text
-
-        # Look for image result containers
-        # DuckDuckGo uses class "tile--img__img" for images
-        img_pattern = r'class="tile--img__img"[^>]*src="([^"]+)"[^>]*alt="([^"]*)"'
-        matches = re.findall(img_pattern, html)
-
-        for src, alt in matches[:15]:  # Check more results
-            # Skip tracking pixels and tiny images
-            if "pixel" in src.lower() or "tracking" in src.lower():
-                continue
-            if src.startswith("data:"):
-                continue
-
-            # Try to get the actual image URL (some are thumbnails)
-            img_url = src
-            if img_url.startswith("//"):
-                img_url = "https:" + img_url
-
-            # Basic validation via HEAD request
-            try:
-                head_resp = requests.head(img_url, timeout=10, headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                })
-                if head_resp.status_code == 200:
-                    content_type = head_resp.headers.get("Content-Type", "")
-                    if content_type.startswith("image/"):
-                        content_length = head_resp.headers.get("Content-Length")
-                        if content_length and int(content_length) > 50000:  # At least 50KB
-                            candidates.append({
-                                "url": img_url,
-                                "title": alt or query,
-                                "source": "duckduckgo",
-                            })
-            except Exception:
-                continue
-
-        return candidates
-
-    except Exception as e:
-        print(f"DuckDuckGo image search failed for '{query}': {e}")
-        return candidates
-
-
-def search_wikimedia_commons(query: str) -> list[dict]:
-    """
-    Search Wikimedia Commons API for relevant historical images.
-    Returns list of candidate dicts with 'url', 'title', 'source', 'width', 'height'.
-    Tries multiple search results, returns all valid candidates.
-    """
-    # Wikimedia Commons API search
-    search_url = "https://commons.wikimedia.org/w/api.php"
-    params = {
-        "action": "query",
-        "format": "json",
-        "list": "search",
-        "srsearch": query,
-        "srnamespace": 6,  # File namespace
-        "srlimit": 10,  # Get more results to have fallback candidates
-        "srinfo": "totalhits",
-    }
-
-    candidates = []
-
-    try:
-        resp = requests.get(search_url, params=params, timeout=15, headers={
-            "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
-        })
-        resp.raise_for_status()
-        data = resp.json()
-
-        results = data.get("query", {}).get("search", [])
-        if not results:
-            return candidates
-
-        # Get file info for each result (up to 10)
-        for result in results:
-            title = result.get("title", "")
-            if not title.startswith("File:"):
-                continue
-
-            # Get file info (URL, dimensions, etc.)
-            file_info = get_file_info(title)
-            if file_info:
-                file_info["source"] = "wikimedia_commons"
-                candidates.append(file_info)
-
-        return candidates
-
-    except Exception as e:
-        print(f"Wikimedia search failed for '{query}': {e}")
-        return candidates
 
 
 def get_file_info(file_title: str) -> dict | None:
