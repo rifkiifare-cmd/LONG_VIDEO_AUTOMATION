@@ -18,6 +18,12 @@ import edge_tts
 import pysubs2
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
+from moviepy import (
+    VideoFileClip, AudioFileClip, CompositeVideoClip,
+    ImageClip, ColorClip, TextClip, concatenate_videoclips,
+    concatenate_audioclips, CompositeAudioClip
+)
+from moviepy.video.fx import CrossFadeIn, CrossFadeOut
 
 
 def generate_manim_scenes(script: dict, work_dir: Path, config: dict) -> dict:
