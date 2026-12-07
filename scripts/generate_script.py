@@ -74,8 +74,8 @@ def build_research_context(research: dict) -> str:
 def call_llm_for_script(research_context: str, config) -> dict | None:
     """Call Google Gemini 3 Flash API via google-genai SDK with dynamic model selection."""
     provider = getattr(config.llm, "provider", "gemini")
-    temperature = getattr(config.llm, "temperature", 0.7)
-    max_tokens = getattr(config.llm, "max_tokens", 4000)
+    temperature = getattr(config.llm, "temperature", 0.3)  # Lower temperature for more consistent JSON
+    max_tokens = getattr(config.llm, "max_tokens", 8192)  # Increased for large JSON output
     system_prompt = load_system_prompt(config)
 
     user_prompt = f"""Generate a documentary script for the following historical topic.
@@ -113,25 +113,44 @@ def repair_json(text: str) -> str:
     """Attempt to repair common JSON issues from LLM output."""
     import re
 
-    # Fix unquoted property names
-    text = re.sub(r'(\s*)(\w+)(\s*):', r'\1"\2"\3:', text)
+    # Remove markdown code fences if present (should be handled before but just in case)
+    text = text.strip()
+    if text.startswith("```json"):
+        text = text[7:]
+    if text.startswith("```"):
+        text = text[3:]
+    if text.endswith("```"):
+        text = text[:-3]
+    text = text.strip()
+
+    # Fix unquoted property names - more robust pattern
+    # Matches: whitespace, property_name (word chars), whitespace, colon
+    # But not if already quoted or inside a string value
+    def fix_unquoted_keys(match):
+        prefix = match.group(1)
+        key = match.group(2)
+        suffix = match.group(3)
+        # Don't fix if key is already a known JSON literal or value
+        if key.lower() in ('true', 'false', 'null'):
+            return match.group(0)
+        return f'{prefix}"{key}"{suffix}:'
+
+    # Apply fix for unquoted keys at start of line or after { or ,
+    text = re.sub(r'(^|[{,])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:', fix_unquoted_keys, text, flags=re.MULTILINE)
 
     # Fix trailing commas in objects and arrays
     text = re.sub(r',(\s*[}\]])', r'\1', text)
 
-    # Fix single quotes to double quotes (careful - only for property names/values)
-    # This is risky, so only do it for obvious cases
-    # text = text.replace("'", '"')  # Disabled - too risky
+    # Fix missing commas between array/object elements (common issue)
+    text = re.sub(r'(["\}\]\d])\s*\n\s*(["{\[])', r'\1,\n\2', text)
 
     # Ensure the text starts with { and ends with }
     text = text.strip()
     if not text.startswith('{'):
-        # Find first {
         idx = text.find('{')
         if idx >= 0:
             text = text[idx:]
     if not text.endswith('}'):
-        # Find last }
         idx = text.rfind('}')
         if idx >= 0:
             text = text[:idx+1]
