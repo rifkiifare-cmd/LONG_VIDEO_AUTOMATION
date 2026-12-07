@@ -68,8 +68,7 @@ class YouTubeUploader:
             client_secret=client_secret,
             token_uri="https://oauth2.googleapis.com/token",
             scopes=["https://www.googleapis.com/auth/youtube.upload",
-                    "https://www.googleapis.com/auth/youtube",
-                    "https://www.googleapis.com/auth/youtubepartner"],
+                    "https://www.googleapis.com/auth/youtube",],
         )
 
         # Refresh to get access token
@@ -351,3 +350,4 @@ if __name__ == "__main__":
     else:
         print("Authentication test failed!")
         sys.exit(1)
+
