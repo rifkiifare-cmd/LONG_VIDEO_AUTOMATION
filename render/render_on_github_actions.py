@@ -242,6 +242,13 @@ def build_final_ffmpeg_command(video_path: Path, narration_path: Path, subtitle_
     preset = "ultrafast"
     crf = 23
 
+    # Subtitle style: FontSize=42 at 1920x1080, MarginV=60, max 2 lines, semi-transparent box
+    subtitle_style = (
+        "FontName=DejaVu Sans,FontSize=42,"
+        "PrimaryColour=&HFFFFFF,OutlineColour=&H000000,BorderStyle=4,Outline=2,Shadow=0,"
+        "MarginV=60,BackColour=&H80000000"
+    )
+
     # Build filter complex for audio mixing and subtitle burning
     if music_path and music_path.exists():
         # Two audio inputs: narration (index 1) and music (index 2)
@@ -250,8 +257,7 @@ def build_final_ffmpeg_command(video_path: Path, narration_path: Path, subtitle_
             f"[1:a]volume=1.0[nar];"
             f"[2:a]volume={music_ducking},aloop=loop=-1:size=2e+09[mus];"  # loop music if shorter
             f"[nar][mus]amix=inputs=2:duration=first:dropout_transition=3[aout];"
-            f"[0:v]subtitles={subtitle_path}:force_style='FontName=DejaVu Sans,FontSize=48,"
-            f"PrimaryColour=&HFFFFFF,OutlineColour=&H000000,BorderStyle=3,Outline=2,Shadow=1,MarginV=80'[vout]"
+            f"[0:v]subtitles={subtitle_path}:force_style='{subtitle_style}'[vout]"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -275,8 +281,7 @@ def build_final_ffmpeg_command(video_path: Path, narration_path: Path, subtitle_
     else:
         # Only narration audio, no background music
         filter_complex = (
-            f"[0:v]subtitles={subtitle_path}:force_style='FontName=DejaVu Sans,FontSize=48,"
-            f"PrimaryColour=&HFFFFFF,OutlineColour=&H000000,BorderStyle=3,Outline=2,Shadow=1,MarginV=80'[vout]"
+            f"[0:v]subtitles={subtitle_path}:force_style='{subtitle_style}'[vout]"
         )
         cmd = [
             "ffmpeg", "-y",

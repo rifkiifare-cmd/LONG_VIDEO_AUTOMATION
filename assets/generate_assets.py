@@ -2,17 +2,19 @@
 """
 Asset Generation for LONG_VIDEO_AUTOMATION.
 Generates narration audio (edge-tts), downloads real public-domain historical images
-from Wikipedia/Wikimedia Commons API, creates SRT subtitles, and generates
-clean dark gradient fallback images when downloads fail.
+from Wikipedia/Wikimedia Commons API + DuckDuckGo image search with proper User-Agent headers,
+aspect ratio filtering, and multi-tier fallback queries. Creates SRT subtitles.
+NO solid color fallback images - fails if image cannot be downloaded.
 """
 from __future__ import annotations
 import asyncio
 import hashlib
 import json
 import os
+import re
 import sys
 import time
-import uuid
+import urllib.parse
 from pathlib import Path
 from typing import Any
 import edge_tts
@@ -124,6 +126,17 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
         if not text:
             continue
 
+        # Split long text into max 2 lines per caption
+        words = text.split()
+        if len(words) > 20:  # Approx 2 lines at ~10 words each
+            mid = len(words) // 2
+            # Find a good break point near the middle
+            for i in range(max(0, mid - 3), min(len(words), mid + 3)):
+                if words[i].endswith(('.', ',', ';', ':', '?', '!')):
+                    mid = i + 1
+                    break
+            text = " ".join(words[:mid]) + "\\N" + " ".join(words[mid:])
+
         start_time = segment.get("start_time", 0.0)
         end_time = segment.get("end_time", start_time + 5.0)
         duration = end_time - start_time
@@ -143,12 +156,15 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
         subs.append(event)
 
     # Set style for documentary subtitles (white with black outline, bottom margin)
+    # FontSize=42 at 1920x1080, MarginV=60 for clean bottom placement
     subs.styles["Default"].fontname = "DejaVu Sans"
-    subs.styles["Default"].fontsize = 48
+    subs.styles["Default"].fontsize = 42
     subs.styles["Default"].primarycolor = pysubs2.Color(255, 255, 255)  # White
     subs.styles["Default"].outline = 2
-    subs.styles["Default"].shadow = 1
-    subs.styles["Default"].margin_v = 80
+    subs.styles["Default"].shadow = 0
+    subs.styles["Default"].margin_v = 60
+    subs.styles["Default"].outline_color = pysubs2.Color(0, 0, 0)  # Black outline
+    subs.styles["Default"].back_color = pysubs2.Color(0, 0, 0, 128)  # Semi-transparent background box
 
     # Save as SRT
     subs.save(str(output_path), format_="srt")
@@ -157,10 +173,14 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
 
 def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> list[dict]:
     """
-    Download verified high-res historical images from Wikipedia/Wikimedia Commons API.
+    Download verified high-res historical images from multiple sources:
+    1. Wikimedia Commons API (primary)
+    2. Wikipedia API (page images)
+    3. DuckDuckGo HTML image search (fallback)
+
     Uses the 'wikimedia_query' from each segment to search and fetch the best image.
-    Falls back to clean dark gradient images if download fails.
-    Includes retry logic for rate limiting.
+    NO solid color fallback images - FAILS if image cannot be downloaded.
+    Includes retry logic for rate limiting and aspect ratio filtering (landscape preferred).
     """
     images_dir = asset_dir / "historical_images"
     images_dir.mkdir(exist_ok=True)
@@ -171,43 +191,42 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
     for i, segment in enumerate(segments):
         query = segment.get("wikimedia_query", "").strip()
         if not query:
-            # Create fallback gradient image for segments without query
-            fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
-            downloaded.append({
-                "id": f"img_{i:02d}",
-                "segment_id": segment.get("segment_id", i + 1),
-                "path": str(fallback_path),
-                "source": "gradient_fallback",
-                "title": segment.get("visual_prompt", f"Segment {i+1}"),
-                "url": "",
-                "width": 1920,
-                "height": 1080,
-                "is_fallback": True,
-            })
-            continue
+            raise ValueError(f"Segment {segment.get('segment_id', i+1)} missing required 'wikimedia_query' field")
 
-        # Search Wikimedia Commons for the query (with retry)
+        # Try multiple image sources in order of preference
+        image_info = None
+
+        # Source 1: Wikimedia Commons API (best for historical/public domain)
         image_info = search_wikimedia_commons_with_retry(query)
-        if not image_info:
-            # Create fallback gradient image
-            fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
-            downloaded.append({
-                "id": f"img_{i:02d}",
-                "segment_id": segment.get("segment_id", i + 1),
-                "path": str(fallback_path),
-                "source": "gradient_fallback",
-                "title": segment.get("visual_prompt", f"Segment {i+1}"),
-                "url": "",
-                "width": 1920,
-                "height": 1080,
-                "is_fallback": True,
-            })
-            continue
+        if image_info:
+            print(f"Segment {i+1}: Found image via Wikimedia Commons")
 
-        # Download the image
+        # Source 2: Wikipedia page image (if topic matches a Wikipedia page)
+        if not image_info:
+            image_info = search_wikipedia_page_image(query)
+            if image_info:
+                print(f"Segment {i+1}: Found image via Wikipedia page")
+
+        # Source 3: DuckDuckGo HTML image search (fallback)
+        if not image_info:
+            image_info = search_duckduckgo_images(query)
+            if image_info:
+                print(f"Segment {i+1}: Found image via DuckDuckGo")
+
+        # FAIL if no image found - no gradient fallback allowed
+        if not image_info:
+            raise RuntimeError(
+                f"Failed to download image for segment {segment.get('segment_id', i+1)} "
+                f"with query '{query}'. Tried: Wikimedia Commons, Wikipedia, DuckDuckGo. "
+                f"Check network/API access and query quality."
+            )
+
+        # Download the image with validation
         url = image_info["url"]
         try:
-            resp = requests.get(url, timeout=30, stream=True, headers={"User-Agent": "LONG_VIDEO_AUTOMATION/1.0"})
+            resp = requests.get(url, timeout=30, stream=True, headers={
+                "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
+            })
             resp.raise_for_status()
 
             content_type = resp.headers.get("Content-Type", "")
@@ -228,43 +247,39 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
                 for chunk in resp.iter_content(chunk_size=8192):
                     f.write(chunk)
 
-            # Verify image quality (min 800px width)
+            # Verify image quality (min 800px width, landscape aspect ratio preferred)
             with Image.open(filepath) as img:
                 if img.width < 800 or img.height < 600:
                     filepath.unlink()
                     raise ValueError(f"Image too small: {img.width}x{img.height}")
+
+                # Check aspect ratio - prefer landscape (16:9 or 4:3) for video
+                aspect = img.width / img.height
+                if aspect < 0.75:  # Too tall/portrait
+                    filepath.unlink()
+                    raise ValueError(f"Image aspect ratio too tall: {aspect:.2f} (need landscape)")
+
                 width, height = img.width, img.height
 
             downloaded.append({
                 "id": f"img_{i:02d}",
                 "segment_id": segment.get("segment_id", i + 1),
                 "path": str(filepath),
-                "source": "wikimedia_commons",
+                "source": image_info.get("source", "unknown"),
                 "title": image_info.get("title", query),
                 "url": url,
                 "width": width,
                 "height": height,
                 "is_fallback": False,
             })
-            print(f"Downloaded Wikimedia image: {filename} ({width}x{height})")
+            print(f"Downloaded image: {filename} ({width}x{height}) from {image_info.get('source')}")
 
         except Exception as e:
             print(f"Failed to download {url}: {e}")
-            # Instant fallback on any error
-            fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
-            downloaded.append({
-                "id": f"img_{i:02d}",
-                "segment_id": segment.get("segment_id", i + 1),
-                "path": str(fallback_path),
-                "source": "gradient_fallback",
-                "title": segment.get("visual_prompt", f"Segment {i+1}"),
-                "url": "",
-                "width": 1920,
-                "height": 1080,
-                "is_fallback": True,
-            })
+            # NO fallback - raise the error to fail the pipeline
+            raise RuntimeError(f"Image download failed for segment {segment.get('segment_id', i+1)}: {e}")
 
-    print(f"Prepared {len(downloaded)} images ({sum(1 for d in downloaded if not d['is_fallback'])} from Wikimedia, {sum(1 for d in downloaded if d['is_fallback'])} fallbacks)")
+    print(f"Prepared {len(downloaded)} images (all from real sources, zero fallbacks)")
     return downloaded
 
 
@@ -281,6 +296,173 @@ def search_wikimedia_commons_with_retry(query: str, max_retries: int = 3) -> dic
             print(f"Wikimedia search retry {attempt + 1}/{max_retries} after {wait_time}s...")
             time.sleep(wait_time)
     return None
+
+
+def search_wikipedia_page_image(query: str) -> dict | None:
+    """
+    Search Wikipedia for a page matching the query and get its main image.
+    Uses Wikipedia REST API to get page thumbnail.
+    """
+    # First, search for relevant Wikipedia pages
+    search_url = "https://en.wikipedia.org/w/api.php"
+    params = {
+        "action": "query",
+        "format": "json",
+        "list": "search",
+        "srsearch": query,
+        "srlimit": 3,
+        "srinfo": "totalhits",
+    }
+
+    try:
+        resp = requests.get(search_url, params=params, timeout=15, headers={
+            "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
+        })
+        resp.raise_for_status()
+        data = resp.json()
+
+        results = data.get("query", {}).get("search", [])
+        if not results:
+            return None
+
+        # For each result, try to get the page image
+        for result in results:
+            page_title = result.get("title", "")
+            if not page_title:
+                continue
+
+            # Get page image info
+            img_info = get_wikipedia_page_image(page_title)
+            if img_info:
+                return img_info
+
+        return None
+
+    except Exception as e:
+        print(f"Wikipedia page search failed for '{query}': {e}")
+        return None
+
+
+def get_wikipedia_page_image(page_title: str) -> dict | None:
+    """Get the main image from a Wikipedia page."""
+    api_url = "https://en.wikipedia.org/w/api.php"
+    params = {
+        "action": "query",
+        "format": "json",
+        "titles": page_title,
+        "prop": "pageimages|pageinfo",
+        "piprop": "original|thumbnail",
+        "pithumbsize": 1920,
+        "pilimit": 1,
+    }
+
+    try:
+        resp = requests.get(api_url, params=params, timeout=15, headers={
+            "User-Agent": "LONG_VIDEO_AUTOMATION/1.0 (https://github.com/; history documentary automation)"
+        })
+        resp.raise_for_status()
+        data = resp.json()
+
+        pages = data.get("query", {}).get("pages", {})
+        for page_id, page_info in pages.items():
+            if page_id == "-1":
+                continue
+
+            # Try original image first
+            original = page_info.get("original", {})
+            if original and original.get("width", 0) >= 800 and original.get("height", 0) >= 600:
+                return {
+                    "url": original["source"],
+                    "title": page_title,
+                    "width": original["width"],
+                    "height": original["height"],
+                    "source": "wikipedia_page",
+                }
+
+            # Fallback to thumbnail
+            thumbnail = page_info.get("thumbnail", {})
+            if thumbnail and thumbnail.get("width", 0) >= 800 and thumbnail.get("height", 0) >= 600:
+                return {
+                    "url": thumbnail["source"],
+                    "title": page_title,
+                    "width": thumbnail["width"],
+                    "height": thumbnail["height"],
+                    "source": "wikipedia_page",
+                }
+
+        return None
+
+    except Exception as e:
+        print(f"Wikipedia page image fetch failed for '{page_title}': {e}")
+        return None
+
+
+def search_duckduckgo_images(query: str) -> dict | None:
+    """
+    Search DuckDuckGo HTML for images.
+    Uses the HTML endpoint (not JS) with proper headers.
+    Filters for landscape aspect ratio and minimum size.
+    """
+    # DuckDuckGo HTML image search
+    search_url = "https://duckduckgo.com/html/"
+    params = {
+        "q": f"{query} historical painting photograph public domain",
+        "kl": "us-en",
+        "iax": "images",
+        "ia": "images",
+    }
+
+    try:
+        resp = requests.get(search_url, params=params, timeout=20, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.5",
+        })
+        resp.raise_for_status()
+
+        # Parse HTML for image results
+        html = resp.text
+
+        # Look for image result containers
+        # DuckDuckGo uses class "tile--img__img" for images
+        img_pattern = r'class="tile--img__img"[^>]*src="([^"]+)"[^>]*alt="([^"]*)"'
+        matches = re.findall(img_pattern, html)
+
+        for src, alt in matches[:10]:
+            # Skip tracking pixels and tiny images
+            if "pixel" in src.lower() or "tracking" in src.lower():
+                continue
+            if src.startswith("data:"):
+                continue
+
+            # Try to get the actual image URL (some are thumbnails)
+            img_url = src
+            if img_url.startswith("//"):
+                img_url = "https:" + img_url
+
+            # Validate the image
+            try:
+                head_resp = requests.head(img_url, timeout=10, headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                })
+                if head_resp.status_code == 200:
+                    content_type = head_resp.headers.get("Content-Type", "")
+                    if content_type.startswith("image/"):
+                        content_length = head_resp.headers.get("Content-Length")
+                        if content_length and int(content_length) > 50000:  # At least 50KB
+                            return {
+                                "url": img_url,
+                                "title": alt or query,
+                                "source": "duckduckgo",
+                            }
+            except Exception:
+                continue
+
+        return None
+
+    except Exception as e:
+        print(f"DuckDuckGo image search failed for '{query}': {e}")
+        return None
 
 
 def search_wikimedia_commons(query: str) -> dict | None:
@@ -380,54 +562,6 @@ def get_file_info(file_title: str) -> dict | None:
         return None
 
 
-def create_gradient_fallback(segment: dict, output_path: Path, config: dict) -> Path:
-    """Create a clean dark gradient fallback image based on segment mood."""
-    width = _c(config, "video.width", 1920)
-    height = _c(config, "video.height", 1080)
-
-    # Mood-based gradient colors (dark, cinematic)
-    mood_colors = {
-        "somber": [(25, 25, 50), (10, 10, 25)],
-        "tense": [(70, 20, 20), (35, 10, 10)],
-        "triumphant": [(20, 55, 25), (10, 28, 12)],
-        "mysterious": [(35, 20, 55), (18, 10, 28)],
-        "peaceful": [(25, 55, 75), (12, 28, 38)],
-        "dramatic": [(55, 20, 20), (28, 10, 10)],
-    }
-    mood = segment.get("music_mood", "somber")
-    color1, color2 = mood_colors.get(mood, mood_colors["somber"])
-
-    img = Image.new("RGB", (width, height))
-    draw = ImageDraw.Draw(img)
-
-    # Smooth vertical gradient
-    for y in range(height):
-        ratio = y / height
-        r = int(color1[0] * (1 - ratio) + color2[0] * ratio)
-        g = int(color1[1] * (1 - ratio) + color2[1] * ratio)
-        b = int(color1[2] * (1 - ratio) + color2[2] * ratio)
-        draw.line([(0, y), (width, y)], fill=(r, g, b))
-
-    # Add segment title text (subtle, centered)
-    try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 48)
-    except:
-        font = ImageFont.load_default()
-
-    text = segment.get("visual_prompt", "Historical Scene")[:80]
-    if isinstance(text, dict):
-        text = str(text.get("label", text))
-
-    bbox = draw.textbbox((0, 0), text, font=font)
-    x = (width - bbox[2]) // 2
-    y = height // 2
-    # Shadow
-    draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0))
-    # Main text (semi-transparent white)
-    draw.text((x, y), text, font=font, fill=(255, 255, 255, 200))
-
-    img.save(output_path, "JPEG", quality=90)
-    return output_path
 
 
 def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | None:

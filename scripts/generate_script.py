@@ -87,6 +87,7 @@ REQUIREMENTS:
 - ~8-10 minutes total narration (25 segments, ~24 seconds each)
 - 25 narrated segments (each ~24 seconds, visual change per segment)
 - 8-10 minute target duration (480-600 seconds)
+- MINIMUM 1500 words total (target 1500-2000) for 8+ minute runtime at ~150 wpm
 - Output MUST be valid JSON matching the exact schema in system prompt
 - Every factual claim must be traceable to research context
 - No invented quotes, dialogue, or specific numbers not in research
@@ -304,7 +305,7 @@ Each segment MUST include a "wikimedia_query" field with a specific search query
 - **Use citations** from research package for every factual claim
 
 ## QUALITY CHECKLIST (Self-verify before output)
-- [ ] Word count 1800-2200
+- [ ] Word count 1500-2000 (minimum 1500 for 8+ minutes)
 - [ ] 25 segments with proper timing (sum ≈ 480-600s)
 - [ ] Every factual claim traceable to research citations
 - [ ] No invented quotes or dialogue
@@ -337,10 +338,13 @@ def validate_script(script: dict, config) -> dict:
     if errors:
         return {"valid": False, "errors": errors, "warnings": warnings}
 
-    # Word count check
+    # Word count check - ENFORCE minimum 1500 words for 8-10 minute documentary
     target_words = getattr(config.video, "target_word_count", 2000)
     word_count = script.get("word_count", 0)
-    if abs(word_count - target_words) > 200:
+    min_words = 1500  # Hard minimum for 8+ minutes at ~150 wpm narration
+    if word_count < min_words:
+        errors.append(f"Word count {word_count} below minimum {min_words} for 8+ minute documentary")
+    elif abs(word_count - target_words) > 200:
         warnings.append(f"Word count {word_count} differs from target {target_words} by >200")
 
     # Segment count check (25 segments for full documentary)
@@ -379,9 +383,14 @@ def validate_script(script: dict, config) -> dict:
         if not segment.get("wikimedia_query", "").strip():
             warnings.append(f"Segment {segment.get('segment_id', i)}: empty wikimedia_query")
 
+        # Segment narration word count check (each ~60-80 words for ~24s at 150 wpm)
+        segment_words = len(segment.get("narration", "").split())
+        if segment_words < 40:
+            warnings.append(f"Segment {segment.get('segment_id', i)}: only {segment_words} words (aim for 60-80)")
+
     # Total duration check (~8-10 minutes = 480-600 seconds)
-    if total_duration < 400 or total_duration > 700:
-        warnings.append(f"Total segment duration {total_duration:.1f}s outside 400-700s range (expected 8-10 min)")
+    if total_duration < 480 or total_duration > 650:
+        warnings.append(f"Total segment duration {total_duration:.1f}s outside 480-650s range (expected 8-10 min)")
 
     # Title length
     if len(script.get("title", "")) > 100:
