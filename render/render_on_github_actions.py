@@ -298,19 +298,17 @@ def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, confi
     output_path = work_dir / output_name
 
     # Ken Burns zoompan: slow zoom from 1.0 to 1.15 over duration
-    # The zoompan filter's 'd' parameter MUST be the TOTAL number of frames for the ENTIRE video
-    # NOT just this scene's duration. The zoompan filter generates a continuous stream.
-    # For a 900s video at 30fps: 900 * 30 = 27000 frames total
-    # But we're generating per-scene, so we need the scene's exact duration in frames
+    # Use explicit framerate for input and exact frame count for zoompan
+    zoom_factor = 1.15
+    zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # per frame
     total_frames = int(duration * 30)
 
-    # zoompan filter: z='min(zoom+{speed},{factor})' where speed is zoom increase per frame
-    zoom_factor = 1.15
-    zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # zoom increase per frame
-
-    # Use -t parameter to limit output duration, and zoompan d=total_frames for exact frame count
+    # Use -framerate 30 for input to ensure 30 fps, and zoompan with exact frame count
+    # The zoompan filter with d=N generates exactly N frames
+    # The -t parameter ensures exact duration
     cmd = [
         "ffmpeg", "-y",
+        "-framerate", "30",          # Input at 30 fps
         "-loop", "1", "-i", str(img_path),
         "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{1.15})':d={int(duration*30)}:s={width}x{height}:fps=30",
         "-t", str(duration),
