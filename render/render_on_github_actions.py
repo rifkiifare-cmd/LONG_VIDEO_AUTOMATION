@@ -590,7 +590,7 @@ def create_title_card_clip(scene: dict, duration: float, width: int, height: int
     txt = TextClip(
         text=text,
         font_size=60,
-        color=hex_to_rgb(fg_color),  # Pass RGB tuple for text color
+        color=fg_color,  # Pass hex color string for text color
         # No bg_color parameter to avoid PIL color parsing issues
         font=font_path,  # Use file path if found
         method="caption",
