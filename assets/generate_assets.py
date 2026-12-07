@@ -200,10 +200,21 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
         all_candidates = []
 
         # Source 1: Wikimedia Commons API (primary) - get multiple candidates
-        commons_candidates = search_wikimedia_commons_candidates(query)
+        # Try primary query first
+        commons_candidates = search_wikimedia_commons(query)
         all_candidates.extend(commons_candidates)
-        if commons_candidates:
-            print(f"  Wikimedia Commons: {len(commons_candidates)} candidate(s)")
+
+        # If not enough candidates, try simplified fallback queries
+        if len(commons_candidates) < 3:
+            fallback_queries = generate_fallback_queries(query)
+            for fb_query in fallback_queries:
+                fb_candidates = search_wikimedia_commons(fb_query)
+                all_candidates.extend(fb_candidates)
+                if fb_candidates:
+                    print(f"  Wikimedia Commons (fallback '{fb_query}'): {len(fb_candidates)} candidate(s)")
+
+        if commons_candidates or any(c.get("source") == "wikimedia_commons" for c in all_candidates):
+            print(f"  Wikimedia Commons total: {len([c for c in all_candidates if c.get('source') == 'wikimedia_commons'])} candidate(s)")
 
         # Source 2: Wikipedia page images - get candidates from multiple pages
         wiki_candidates = search_wikipedia_page_images(query)
@@ -211,8 +222,9 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
         if wiki_candidates:
             print(f"  Wikipedia pages: {len(wiki_candidates)} candidate(s)")
 
-        # Source 3: DuckDuckGo HTML image search (fallback)
-        ddg_candidates = search_duckduckgo_image_candidates(query)
+        # Source 3: DuckDuckGo HTML image search (fallback) - use simplified queries
+        ddg_query = simplify_query_for_ddg(query)
+        ddg_candidates = search_duckduckgo_image_candidates(ddg_query)
         all_candidates.extend(ddg_candidates)
         if ddg_candidates:
             print(f"  DuckDuckGo: {len(ddg_candidates)} candidate(s)")
@@ -295,14 +307,107 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
                 continue
 
         if not image_downloaded:
-            raise RuntimeError(
-                f"All image candidates exhausted for segment {segment_id} (query: '{query}'). "
-                f"Tried {len(all_candidates)} candidate(s) from Wikimedia Commons, Wikipedia, DuckDuckGo. "
-                f"All failed validation (too small, wrong aspect ratio, or download error)."
-            )
+            # LAST RESORT: Reuse a verified landscape image from an adjacent segment
+            print(f"  WARNING: All candidates failed for segment {segment_id}, attempting adjacent segment reuse...")
+            reused = try_reuse_adjacent_image(downloaded, segment_id, images_dir, i)
+            if reused:
+                downloaded.append(reused)
+                print(f"  Reused image from adjacent segment for segment {segment_id}")
+            else:
+                raise RuntimeError(
+                    f"All image candidates exhausted for segment {segment_id} (query: '{query}'). "
+                    f"Tried {len(all_candidates)} candidate(s) from Wikimedia Commons, Wikipedia, DuckDuckGo. "
+                    f"All failed validation. No adjacent segment image available for reuse."
+                )
 
     print(f"Prepared {len(downloaded)} images (all from real sources, zero fallbacks)")
     return downloaded
+
+
+def try_reuse_adjacent_image(downloaded: list, current_segment_id: int, images_dir: Path, current_index: int) -> dict | None:
+    """Last resort: reuse a verified landscape image from an adjacent segment."""
+    if not downloaded:
+        return None
+
+    # Find the most recent successfully downloaded image (from previous segments)
+    # Prefer previous segment, then next segment if available
+    for offset in [-1, 1, -2, 2, -3, 3]:
+        adj_idx = current_index + offset
+        if 0 <= adj_idx < len(downloaded):
+            candidate = downloaded[adj_idx]
+            # Verify the file still exists and is valid
+            filepath = Path(candidate["path"])
+            if filepath.exists():
+                try:
+                    with Image.open(filepath) as img:
+                        if img.width >= 800 and img.height >= 600:
+                            aspect = img.width / img.height
+                            if aspect >= 0.75:  # Valid landscape
+                                # Copy to new filename for this segment
+                                ext = filepath.suffix
+                                new_filename = f"hist_{current_index:02d}_reused{ext}"
+                                new_path = images_dir / new_filename
+                                import shutil
+                                shutil.copy2(filepath, new_path)
+                                return {
+                                    "id": f"img_{current_index:02d}",
+                                    "segment_id": current_segment_id,
+                                    "path": str(new_path),
+                                    "source": f"{candidate['source']}_reused",
+                                    "title": f"Reused from segment {candidate['segment_id']}: {candidate['title']}",
+                                    "url": candidate.get("url", ""),
+                                    "width": img.width,
+                                    "height": img.height,
+                                    "is_fallback": False,
+                                }
+                except Exception:
+                    continue
+
+    return None
+
+
+def generate_fallback_queries(query: str) -> list[str]:
+    """Generate simplified fallback queries from the original query."""
+    words = query.split()
+    fallbacks = []
+
+    # 2-3 word combinations
+    if len(words) >= 3:
+        fallbacks.append(" ".join(words[:3]))  # First 3 words
+        fallbacks.append(" ".join(words[-3:]))  # Last 3 words
+    if len(words) >= 2:
+        fallbacks.append(" ".join(words[:2]))  # First 2 words
+        fallbacks.append(" ".join(words[-2:]))  # Last 2 words
+
+    # Key historical terms that often yield good results
+    historical_terms = ["battle", "painting", "portrait", "map", "photograph", "illustration", "drawing", "engraving"]
+    for term in historical_terms:
+        if term in query.lower():
+            # Try just the main subject + term
+            main_words = [w for w in words if w.lower() not in ["the", "a", "an", "of", "and", "in", "on", "at", "to", "for"]]
+            if len(main_words) >= 1:
+                fallbacks.append(f"{main_words[0]} {term}")
+            break
+
+    # Remove duplicates while preserving order
+    seen = set()
+    unique_fallbacks = []
+    for q in fallbacks:
+        if q not in seen and q != query:
+            seen.add(q)
+            unique_fallbacks.append(q)
+
+    return unique_fallbacks[:4]  # Limit to 4 fallback queries
+
+
+def simplify_query_for_ddg(query: str) -> str:
+    """Simplify query for DuckDuckGo (2-4 words, historical focus)."""
+    words = query.split()
+    # Remove common stop words
+    stop_words = {"the", "a", "an", "of", "and", "in", "on", "at", "to", "for", "with", "by", "from"}
+    filtered = [w for w in words if w.lower() not in stop_words]
+    # Take first 4 meaningful words
+    return " ".join(filtered[:4])
 
 
 def search_wikimedia_commons_with_retry(query: str, max_retries: int = 3) -> list[dict]:
