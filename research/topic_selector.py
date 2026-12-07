@@ -165,20 +165,42 @@ class TopicScorer:
         return hashlib.sha256(normalized.encode()).hexdigest()[:16]
 
     def _assess_narrative_potential(self, topic: dict) -> float:
+        """Assess narrative potential using Gemini with dynamic model selection."""
+        if not self.gemini:
+            return 0.5
+
         prompt = f"""Rate the documentary potential of this historical topic from 0.0 to 1.0.
 Consider: narrative arc, visual potential, audience interest, uniqueness.
 Topic: {topic.get('topic', '')}
 Year: {topic.get('year', '')}
 Description: {topic.get('description') or topic.get('raw_text', '')[:500]}
 Return only a number between 0.0 and 1.0."""
-        resp = self.gemini.models.generate_content(
-            model="gemini-1.5-flash",
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=0.1, max_output_tokens=10),
-        )
+
         try:
+            # Use available flash model
+            client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+            flash_models = []
+            for model in client.models.list():
+                name = model.name.lower()
+                if name.startswith("models/"):
+                    name = name[7:]
+                if "flash" in name and ("2.5" in name or "2.0" in name or "1.5" in name):
+                    flash_models.append(name)
+
+            preferred = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest"]
+            model_name = "gemini-1.5-flash"
+            for m in preferred:
+                if m in flash_models:
+                    model_name = m
+                    break
+
+            resp = self.gemini.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(temperature=0.1, max_output_tokens=10),
+            )
             return float(resp.text.strip())
-        except (ValueError, AttributeError):
+        except Exception:
             return 0.5
 
 
@@ -412,11 +434,28 @@ async def do_deep_research(topic: str, user_agent: str, gemini_api_key: str | No
             from google import genai
             from google.genai import types
             client = genai.Client(api_key=gemini_api_key)
+
+            # Get available flash models
+            flash_models = []
+            for model in client.models.list():
+                name = model.name.lower()
+                if name.startswith("models/"):
+                    name = name[7:]
+                if "flash" in name and ("2.5" in name or "2.0" in name or "1.5" in name):
+                    flash_models.append(name)
+
+            preferred = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-flash-latest"]
+            model_name = "gemini-1.5-flash"
+            for m in preferred:
+                if m in flash_models:
+                    model_name = m
+                    break
+
             prompt = f"""Provide key historical facts about: {topic}
 Include: key dates, people, locations, events, significance.
 Format as JSON with fields: entities (list of {{label, description, type}}), timeline (list of {{date, event}}), key_facts (list of strings)."""
             resp = client.models.generate_content(
-                model="gemini-1.5-flash",
+                model=model_name,
                 contents=prompt,
                 config=types.GenerateContentConfig(temperature=0.3, max_output_tokens=2000, response_mime_type="application/json"),
             )

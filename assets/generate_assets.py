@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -249,7 +250,7 @@ def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> li
 
         except Exception as e:
             print(f"Failed to download {url}: {e}")
-            # Create fallback gradient image
+            # Instant fallback on any error
             fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
             downloaded.append({
                 "id": f"img_{i:02d}",
