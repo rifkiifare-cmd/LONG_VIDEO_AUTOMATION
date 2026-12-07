@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Asset Generation for LONG_VIDEO_AUTOMATION.
-Generates narration (edge-tts), subtitles, downloads historical images,
-fetches music/SFX, and creates thumbnails.
+Generates narration audio (edge-tts), downloads real public-domain historical images
+from Wikipedia/Wikimedia Commons API, creates SRT subtitles, and generates
+clean dark gradient fallback images when downloads fail.
 """
 from __future__ import annotations
 import asyncio
@@ -54,24 +55,20 @@ def generate_assets(video, config, state_manager):
         generate_subtitles(script, narration_path, subtitle_path, config)
         assets["subtitles"] = str(subtitle_path)
 
-        # 3. Download historical images
-        image_assets = download_historical_images(research, asset_dir, config)
+        # 3. Download historical images from Wikipedia/Wikimedia Commons
+        image_assets = download_wikimedia_images(script, asset_dir, config)
         assets["images"] = image_assets
 
-        # 4. Generate AI illustrations for scenes without historical images
-        ai_illustrations = generate_ai_illustrations(script, asset_dir, config)
-        assets["ai_illustrations"] = ai_illustrations
-
-        # 5. Get background music
+        # 4. Get background music from local cache
         music_path = get_background_music(script, asset_dir, config)
         if music_path:
             assets["music"] = music_path
 
-        # 6. Get sound effects
+        # 5. Get sound effects from local cache
         sfx_paths = get_sound_effects(script, asset_dir, config)
         assets["sfx"] = sfx_paths
 
-        # 7. Generate thumbnail
+        # 6. Generate thumbnail
         thumbnail_path = asset_dir / "thumbnail.jpg"
         generate_thumbnail_from_script(script, thumbnail_path, config)
         assets["thumbnail"] = str(thumbnail_path)
@@ -90,13 +87,16 @@ async def generate_narration(script: dict, output_path: Path, config: dict):
     voices = _c(config, "tts.voices", ["en-US-AndrewNeural", "en-US-ChristopherNeural"])
     primary_voice = voices[0]
 
-    # Combine all narration text
+    # Combine all narration text from segments
     full_text = " ".join([
-        scene.get("narration", "").replace("[PAUSE]", " ... ").replace("[BEAT]", " ... ")
-        for scene in script.get("scenes", [])
+        segment.get("narration", "").replace("[PAUSE]", " ... ").replace("[BEAT]", " ... ")
+        for segment in script.get("segments", [])
     ])
 
-    # Add SSML-like pacing with edge-tts
+    if not full_text.strip():
+        raise ValueError("No narration text found in script")
+
+    # Generate audio with edge-tts
     communicate = edge_tts.Communicate(
         text=full_text,
         voice=primary_voice,
@@ -109,12 +109,11 @@ async def generate_narration(script: dict, output_path: Path, config: dict):
 
 
 def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config: dict):
-    """Generate SRT subtitles synchronized with narration timing."""
+    """Generate SRT subtitles synchronized with narration timing from segments."""
     subs = pysubs2.SSAFile()
-    current_time = 0.0
 
-    for scene in script.get("scenes", []):
-        text = scene.get("subtitle_text") or scene.get("narration", "")
+    for segment in script.get("segments", []):
+        text = segment.get("subtitle_text") or segment.get("narration", "")
         if not text.strip():
             continue
 
@@ -123,8 +122,8 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
         if not text:
             continue
 
-        start_time = scene.get("start_time", current_time)
-        end_time = scene.get("end_time", start_time + 5.0)
+        start_time = segment.get("start_time", 0.0)
+        end_time = segment.get("end_time", start_time + 5.0)
         duration = end_time - start_time
         if duration <= 0:
             duration = 5.0
@@ -140,143 +139,277 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
             style="Default",
         )
         subs.append(event)
-        current_time = end_time
 
-    # Set style for documentary subtitles
-    subs.styles["Default"].fontname = "Source Serif Pro"
+    # Set style for documentary subtitles (white with black outline, bottom margin)
+    subs.styles["Default"].fontname = "DejaVu Sans"
     subs.styles["Default"].fontsize = 48
     subs.styles["Default"].primarycolor = pysubs2.Color(255, 255, 255)  # White
     subs.styles["Default"].outline = 2
     subs.styles["Default"].shadow = 1
     subs.styles["Default"].margin_v = 80
 
-    subs.save(str(output_path))
+    # Save as SRT
+    subs.save(str(output_path), format_="srt")
     print(f"Generated subtitles: {output_path} ({len(subs)} cues)")
 
 
-def download_historical_images(research: dict, asset_dir: Path, config: dict) -> list[dict]:
-    """Download verified high-res historical images from public domain sources."""
+def download_wikimedia_images(script: dict, asset_dir: Path, config: dict) -> list[dict]:
+    """
+    Download verified high-res historical images from Wikipedia/Wikimedia Commons API.
+    Uses the 'wikimedia_query' from each segment to search and fetch the best image.
+    Falls back to clean dark gradient images if download fails.
+    """
     images_dir = asset_dir / "historical_images"
     images_dir.mkdir(exist_ok=True)
 
     downloaded = []
-    visual_assets = research.get("visual_assets", [])
+    segments = script.get("segments", [])
 
-    for i, asset in enumerate(visual_assets[:20]):  # Limit to 20 images
-        url = asset.get("url") or asset.get("image_url")
-        if not url:
+    for i, segment in enumerate(segments):
+        query = segment.get("wikimedia_query", "").strip()
+        if not query:
+            # Create fallback gradient image for segments without query
+            fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
+            downloaded.append({
+                "id": f"img_{i:02d}",
+                "segment_id": segment.get("segment_id", i + 1),
+                "path": str(fallback_path),
+                "source": "gradient_fallback",
+                "title": segment.get("visual_prompt", f"Segment {i+1}"),
+                "url": "",
+                "width": 1920,
+                "height": 1080,
+                "is_fallback": True,
+            })
             continue
 
-        # Verify it's a public domain source
-        source = asset.get("source", "").lower()
-        allowed_sources = ["wikimedia commons", "library of congress", "loc", "archive.org", "public domain"]
-        if not any(s in source for s in allowed_sources):
+        # Search Wikimedia Commons for the query
+        image_info = search_wikimedia_commons(query)
+        if not image_info:
+            # Create fallback gradient image
+            fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
+            downloaded.append({
+                "id": f"img_{i:02d}",
+                "segment_id": segment.get("segment_id", i + 1),
+                "path": str(fallback_path),
+                "source": "gradient_fallback",
+                "title": segment.get("visual_prompt", f"Segment {i+1}"),
+                "url": "",
+                "width": 1920,
+                "height": 1080,
+                "is_fallback": True,
+            })
             continue
 
+        # Download the image
+        url = image_info["url"]
         try:
-            # Download with timeout
-            resp = requests.get(url, timeout=30, stream=True)
+            resp = requests.get(url, timeout=30, stream=True, headers={"User-Agent": "LONG_VIDEO_AUTOMATION/1.0"})
             resp.raise_for_status()
 
-            # Check content type
             content_type = resp.headers.get("Content-Type", "")
             if not content_type.startswith("image/"):
-                continue
+                raise ValueError(f"Not an image: {content_type}")
 
-            # Determine extension
             ext = ".jpg"
             if "png" in content_type:
                 ext = ".png"
             elif "webp" in content_type:
                 ext = ".webp"
 
-            # Generate filename from URL hash
             url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
             filename = f"hist_{i:02d}_{url_hash}{ext}"
             filepath = images_dir / filename
 
-            # Save image
             with open(filepath, "wb") as f:
                 for chunk in resp.iter_content(chunk_size=8192):
                     f.write(chunk)
 
             # Verify image quality (min 800px width)
-            try:
-                with Image.open(filepath) as img:
-                    if img.width < 800 or img.height < 600:
-                        filepath.unlink()
-                        continue
-            except Exception:
-                filepath.unlink()
-                continue
+            with Image.open(filepath) as img:
+                if img.width < 800 or img.height < 600:
+                    filepath.unlink()
+                    raise ValueError(f"Image too small: {img.width}x{img.height}")
+                width, height = img.width, img.height
 
             downloaded.append({
-                "id": f"hist_{i:02d}",
+                "id": f"img_{i:02d}",
+                "segment_id": segment.get("segment_id", i + 1),
                 "path": str(filepath),
-                "source": asset.get("source", ""),
-                "title": asset.get("title", ""),
+                "source": "wikimedia_commons",
+                "title": image_info.get("title", query),
                 "url": url,
-                "width": img.width if 'img' in locals() else 0,
-                "height": img.height if 'img' in locals() else 0,
+                "width": width,
+                "height": height,
+                "is_fallback": False,
             })
-            print(f"Downloaded historical image: {filename}")
+            print(f"Downloaded Wikimedia image: {filename} ({width}x{height})")
 
         except Exception as e:
             print(f"Failed to download {url}: {e}")
-            continue
+            # Create fallback gradient image
+            fallback_path = create_gradient_fallback(segment, images_dir / f"fallback_{i:02d}.jpg", config)
+            downloaded.append({
+                "id": f"img_{i:02d}",
+                "segment_id": segment.get("segment_id", i + 1),
+                "path": str(fallback_path),
+                "source": "gradient_fallback",
+                "title": segment.get("visual_prompt", f"Segment {i+1}"),
+                "url": "",
+                "width": 1920,
+                "height": 1080,
+                "is_fallback": True,
+            })
 
-    print(f"Downloaded {len(downloaded)} historical images")
+    print(f"Prepared {len(downloaded)} images ({sum(1 for d in downloaded if not d['is_fallback'])} from Wikimedia, {sum(1 for d in downloaded if d['is_fallback'])} fallbacks)")
     return downloaded
 
 
-def generate_ai_illustrations(script: dict, asset_dir: Path, config: dict) -> list[dict]:
+def search_wikimedia_commons(query: str) -> dict | None:
     """
-    Generate AI illustrations for scenes lacking historical images.
-    Uses ComfyUI API (deployed separately on Modal) or local Stable Diffusion.
+    Search Wikimedia Commons API for a relevant historical image.
+    Returns dict with 'url' and 'title' or None if not found.
     """
-    illustrations_dir = asset_dir / "ai_illustrations"
-    illustrations_dir.mkdir(exist_ok=True)
+    # Wikimedia Commons API search
+    search_url = "https://commons.wikimedia.org/w/api.php"
+    params = {
+        "action": "query",
+        "format": "json",
+        "list": "search",
+        "srsearch": query,
+        "srnamespace": 6,  # File namespace
+        "srlimit": 5,
+        "srinfo": "totalhits",
+    }
 
-    sd_config = _c(config, "assets.stable_diffusion", {})
-    style_prompt = _c(config, "assets.stable_diffusion.style_prompt", "")
-    negative_prompt = _c(config, "assets.stable_diffusion.negative_prompt", "")
+    try:
+        resp = requests.get(search_url, params=params, timeout=15, headers={"User-Agent": "LONG_VIDEO_AUTOMATION/1.0"})
+        resp.raise_for_status()
+        data = resp.json()
 
-    # This would call a ComfyUI endpoint - placeholder for now
-    # Real implementation: POST to ComfyUI /prompt endpoint with workflow
-    generated = []
+        results = data.get("query", {}).get("search", [])
+        if not results:
+            return None
 
-    # Identify scenes needing AI illustrations
-    scenes_needing_ai = []
-    for scene in script.get("scenes", []):
-        if scene.get("visual_type") in ["ken_burns"] and not scene.get("asset_ids"):
-            scenes_needing_ai.append(scene)
-        elif scene.get("visual_type") in ["text_quote", "diagram"]:
-            scenes_needing_ai.append(scene)
+        # Get the first result's file page to extract image URL
+        for result in results:
+            title = result.get("title", "")
+            if not title.startswith("File:"):
+                continue
 
-    # For each scene, generate illustration
-    for i, scene in enumerate(scenes_needing_ai[:15]):  # Limit
-        prompt = scene.get("visual_prompt", "")
-        if not prompt:
-            continue
+            # Get file info (URL, dimensions, etc.)
+            file_info = get_file_info(title)
+            if file_info:
+                return file_info
 
-        # Enhanced prompt with style
-        full_prompt = f"{prompt}, {style_prompt}"
+        return None
 
-        # Placeholder - real implementation calls ComfyUI API
-        # result = call_comfyui_api(full_prompt, negative_prompt, sd_config)
+    except Exception as e:
+        print(f"Wikimedia search failed for '{query}': {e}")
+        return None
 
-        # For now, create a placeholder entry
-        generated.append({
-            "id": f"ai_{scene.get('scene_id', i):02d}",
-            "scene_id": scene.get("scene_id"),
-            "prompt": full_prompt,
-            "negative_prompt": negative_prompt,
-            "status": "pending_comfyui",
-            "path": "",
-        })
 
-    print(f"Queued {len(generated)} AI illustrations for ComfyUI generation")
-    return generated
+def get_file_info(file_title: str) -> dict | None:
+    """Get direct image URL and metadata from a Wikimedia Commons file page."""
+    api_url = "https://commons.wikimedia.org/w/api.php"
+    params = {
+        "action": "query",
+        "format": "json",
+        "titles": file_title,
+        "prop": "imageinfo",
+        "iiprop": "url|size|mime|extmetadata",
+        "iiurlwidth": 1920,  # Request thumbnail at 1920px width
+    }
+
+    try:
+        resp = requests.get(api_url, params=params, timeout=15, headers={"User-Agent": "LONG_VIDEO_AUTOMATION/1.0"})
+        resp.raise_for_status()
+        data = resp.json()
+
+        pages = data.get("query", {}).get("pages", {})
+        for page_id, page_info in pages.items():
+            if page_id == "-1":
+                continue
+
+            imageinfo = page_info.get("imageinfo", [])
+            if not imageinfo:
+                continue
+
+            info = imageinfo[0]
+            url = info.get("url")
+            if not url:
+                continue
+
+            # Prefer original if not too large, else use thumb
+            width = info.get("width", 0)
+            height = info.get("height", 0)
+
+            # Check if it's a suitable image (not too small, reasonable aspect ratio)
+            if width < 800 or height < 600:
+                continue
+
+            return {
+                "url": url,
+                "title": file_title.replace("File:", ""),
+                "width": width,
+                "height": height,
+            }
+
+        return None
+
+    except Exception as e:
+        print(f"File info fetch failed for '{file_title}': {e}")
+        return None
+
+
+def create_gradient_fallback(segment: dict, output_path: Path, config: dict) -> Path:
+    """Create a clean dark gradient fallback image based on segment mood."""
+    width = _c(config, "video.width", 1920)
+    height = _c(config, "video.height", 1080)
+
+    # Mood-based gradient colors (dark, cinematic)
+    mood_colors = {
+        "somber": [(25, 25, 50), (10, 10, 25)],
+        "tense": [(70, 20, 20), (35, 10, 10)],
+        "triumphant": [(20, 55, 25), (10, 28, 12)],
+        "mysterious": [(35, 20, 55), (18, 10, 28)],
+        "peaceful": [(25, 55, 75), (12, 28, 38)],
+        "dramatic": [(55, 20, 20), (28, 10, 10)],
+    }
+    mood = segment.get("music_mood", "somber")
+    color1, color2 = mood_colors.get(mood, mood_colors["somber"])
+
+    img = Image.new("RGB", (width, height))
+    draw = ImageDraw.Draw(img)
+
+    # Smooth vertical gradient
+    for y in range(height):
+        ratio = y / height
+        r = int(color1[0] * (1 - ratio) + color2[0] * ratio)
+        g = int(color1[1] * (1 - ratio) + color2[1] * ratio)
+        b = int(color1[2] * (1 - ratio) + color2[2] * ratio)
+        draw.line([(0, y), (width, y)], fill=(r, g, b))
+
+    # Add segment title text (subtle, centered)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 48)
+    except:
+        font = ImageFont.load_default()
+
+    text = segment.get("visual_prompt", "Historical Scene")[:80]
+    if isinstance(text, dict):
+        text = str(text.get("label", text))
+
+    bbox = draw.textbbox((0, 0), text, font=font)
+    x = (width - bbox[2]) // 2
+    y = height // 2
+    # Shadow
+    draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0))
+    # Main text (semi-transparent white)
+    draw.text((x, y), text, font=font, fill=(255, 255, 255, 200))
+
+    img.save(output_path, "JPEG", quality=90)
+    return output_path
 
 
 def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | None:
@@ -288,14 +421,13 @@ def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | N
         print(f"Music cache not found: {local_cache}")
         return None
 
-    # Determine mood from script (first scene with music_mood)
+    # Determine mood from script (first segment with music_mood)
     target_mood = "somber"
-    for scene in script.get("scenes", []):
-        if scene.get("music_mood"):
-            target_mood = scene["music_mood"]
+    for segment in script.get("segments", []):
+        if segment.get("music_mood"):
+            target_mood = segment["music_mood"]
             break
 
-    # Find matching music file
     mood_dir = local_cache / target_mood
     if not mood_dir.exists():
         mood_dir = local_cache
@@ -307,7 +439,6 @@ def get_background_music(script: dict, asset_dir: Path, config: dict) -> str | N
     if music_files:
         import random
         selected = random.choice(music_files)
-        # Copy to asset dir
         dest = asset_dir / f"music_{selected.stem}{selected.suffix}"
         import shutil
         shutil.copy2(selected, dest)
@@ -326,10 +457,9 @@ def get_sound_effects(script: dict, asset_dir: Path, config: dict) -> list[str]:
         return []
 
     sfx_paths = []
-    # Collect unique SFX categories needed
     needed_sfx = set()
-    for scene in script.get("scenes", []):
-        for sfx in scene.get("sfx", []):
+    for segment in script.get("segments", []):
+        for sfx in segment.get("sfx", []):
             needed_sfx.add(sfx)
 
     for sfx_name in needed_sfx:
@@ -351,15 +481,12 @@ def generate_thumbnail_from_script(script: dict, output_path: Path, config: dict
     colors = _c(config, "visual_style.colors", {})
     fonts = _c(config, "visual_style.fonts", {})
 
-    # Create base image (1280x720 for YouTube thumbnail)
     width, height = 1280, 720
     img = Image.new("RGB", (width, height), colors.get("primary", "#1B2A4A"))
     draw = ImageDraw.Draw(img)
 
-    # Title text
     title = script.get("title", "Historical Documentary")
 
-    # Try to load font
     try:
         title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 72)
         subtitle_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 36)
@@ -384,13 +511,11 @@ def generate_thumbnail_from_script(script: dict, output_path: Path, config: dict
 
     # Draw title with shadow
     y = height * 0.3
-    gold = (255, 215, 0)  # Gold accent
+    gold = (255, 215, 0)
     for line in lines:
         bbox = draw.textbbox((0, 0), line, font=title_font)
         x = (width - bbox[2]) // 2
-        # Shadow
         draw.text((x + 4, y + 4), line, font=title_font, fill=(0, 0, 0))
-        # Main text
         draw.text((x, y), line, font=title_font, fill=gold)
         y += bbox[3] - bbox[1] + 15
 
@@ -418,9 +543,9 @@ if __name__ == "__main__":
 
     # Test narration generation
     test_script = {
-        "scenes": [
-            {"scene_id": 1, "narration": "June 18th, 1815. Dawn breaks over a sodden Belgian field. [PAUSE] Napoleon surveys the ridge where Wellington waits."},
-            {"scene_id": 2, "narration": "The Emperor has fought sixty battles. He has never lost one. [BEAT] Today, that changes."},
+        "segments": [
+            {"segment_id": 1, "narration": "June 18th, 1815. Dawn breaks over a sodden Belgian field. [PAUSE] Napoleon surveys the ridge where Wellington waits."},
+            {"segment_id": 2, "narration": "The Emperor has fought sixty battles. He has never lost one. [BEAT] Today, that changes."},
         ]
     }
 

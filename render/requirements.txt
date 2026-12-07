@@ -1,2 +1,2 @@
 # Render validation dependencies (runs in GitHub Actions, no GPU needed)
-ffmpeg-python>=0.2.0
+# No Python deps needed - uses pure ffmpeg subprocess

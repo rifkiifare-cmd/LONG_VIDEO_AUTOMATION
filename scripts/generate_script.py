@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Script Generation for LONG_VIDEO_AUTOMATION.
-Uses Google Gemini 3 Flash via google-genai SDK to generate 2200-word documentary scripts with 60-90 scenes.
+Uses Google GenAI SDK (google-genai) with dynamic flash model selection
+to generate a structured 8-10 minute English historical documentary script
+with 25-30 narrated segments and Wikipedia/Wikimedia search queries.
 """
 from __future__ import annotations
 import json
@@ -12,14 +14,6 @@ from pathlib import Path
 from typing import Any
 
 
-def load_system_prompt(config) -> str:
-    prompt_path = Path(getattr(config.llm, "system_prompt_file", "config/prompts/script_generation.txt"))
-    if prompt_path.exists():
-        with open(prompt_path, "r", encoding="utf-8") as f:
-            return f.read()
-    return ""
-
-
 def generate_script(video, config, state_manager):
     """Pipeline handler for script generation phase."""
     video_id = video.video_id
@@ -28,7 +22,7 @@ def generate_script(video, config, state_manager):
     # Build research context for LLM
     research_context = build_research_context(research)
 
-    # Generate script via LLM (Gemini 3 Flash)
+    # Generate script via LLM (Gemini 3 Flash via google-genai)
     script_json = call_llm_for_script(research_context, config)
 
     if not script_json:
@@ -68,12 +62,6 @@ def build_research_context(research: dict) -> str:
             parts.append(f"  - {entity.get('label', '')} ({entity.get('id', '')}): {entity.get('description', '')}")
         parts.append("")
 
-    if research.get("visual_assets"):
-        parts.append("AVAILABLE VISUAL ASSETS:")
-        for asset in research["visual_assets"][:15]:
-            parts.append(f"  - {asset.get('title', '')}: {asset.get('url', '')} ({asset.get('source', '')})")
-        parts.append("")
-
     if research.get("citations"):
         parts.append("CITATIONS:")
         for cite in research["citations"][:10]:
@@ -84,7 +72,7 @@ def build_research_context(research: dict) -> str:
 
 
 def call_llm_for_script(research_context: str, config) -> dict | None:
-    """Call Google Gemini 3 Flash API via google-genai SDK."""
+    """Call Google Gemini 3 Flash API via google-genai SDK with dynamic model selection."""
     provider = getattr(config.llm, "provider", "gemini")
     temperature = getattr(config.llm, "temperature", 0.7)
     max_tokens = getattr(config.llm, "max_tokens", 4000)
@@ -96,14 +84,15 @@ RESEARCH CONTEXT:
 {research_context}
 
 REQUIREMENTS:
-- ~2,200 words total narration
-- 60-90 scenes (visual changes every 10-15 seconds)
-- 15-minute target duration (900 seconds)
+- ~1,800-2,200 words total narration
+- 25-30 narrated segments (each 20-35 seconds, visual change per segment)
+- 8-10 minute target duration (480-600 seconds)
 - Output MUST be valid JSON matching the exact schema in system prompt
 - Every factual claim must be traceable to research context
 - No invented quotes, dialogue, or specific numbers not in research
 - Use present tense narration where possible
 - Include [PAUSE] and [BEAT] pacing cues
+- Each segment MUST include a "wikimedia_query" field for fetching historical images from Wikipedia/Wikimedia Commons
 
 Return ONLY the JSON object, no markdown formatting."""
 
@@ -111,17 +100,17 @@ Return ONLY the JSON object, no markdown formatting."""
         print(f"Only 'gemini' provider supported, got: {provider}", file=sys.stderr)
         return None
 
-    result = call_gemini_3_flash(system_prompt, user_prompt, temperature, max_tokens)
+    result = call_gemini_flash(system_prompt, user_prompt, temperature, max_tokens)
     if result is not None:
         return result
 
-    # Fallback: generate a proper mock script with correct timings when LLM fails
-    print("WARNING: LLM generation failed, using fallback mock script with correct timings", file=sys.stderr)
-    return generate_mock_script_with_timings(build_research_context({}), config)
+    # No fallback mock - we require real LLM generation
+    print("ERROR: LLM generation failed and no fallback allowed", file=sys.stderr)
+    return None
 
 
-def call_gemini_3_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
-    """Call Google Gemini 3 Flash API via google-genai SDK with dynamic model selection."""
+def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
+    """Call Google Gemini Flash API via google-genai SDK with dynamic model selection."""
     try:
         from google import genai
         from google.genai import types
@@ -137,15 +126,21 @@ def call_gemini_3_flash(system_prompt: str, user_prompt: str, temperature: float
         flash_models = []
         try:
             for model in client.models.list():
-                if "flash" in model.name.lower() and "3" in model.name:
+                name = model.name.lower()
+                if "flash" in name and ("2.5" in name or "3" in name or "preview" in name):
                     flash_models.append(model.name)
         except Exception:
             pass
 
-        # Prefer gemini-3-flash-preview, fallback to any flash-3 model
+        # Prefer newest flash models
         preferred_models = [
+            "gemini-2.5-flash-preview-05-20",
+            "gemini-2.5-flash-preview",
+            "gemini-2.5-flash",
             "gemini-3-flash-preview",
             "gemini-3-flash",
+            "gemini-1.5-flash-latest",
+            "gemini-1.5-flash",
         ]
         model_name = None
         for m in preferred_models:
@@ -155,8 +150,8 @@ def call_gemini_3_flash(system_prompt: str, user_prompt: str, temperature: float
         if not model_name and flash_models:
             model_name = flash_models[0]
         if not model_name:
-            # Final fallback
-            model_name = "gemini-3-flash-preview"
+            # Final fallback to a known working model
+            model_name = "gemini-1.5-flash-latest"
 
         print(f"Using Gemini model: {model_name}")
 
@@ -176,7 +171,7 @@ def call_gemini_3_flash(system_prompt: str, user_prompt: str, temperature: float
         return None
 
     except Exception as e:
-        print(f"Gemini 3 Flash API error: {e}", file=sys.stderr)
+        print(f"Gemini Flash API error: {e}", file=sys.stderr)
         return None
 
 
@@ -185,7 +180,90 @@ def load_system_prompt(config) -> str:
     if prompt_path.exists():
         with open(prompt_path, "r", encoding="utf-8") as f:
             return f.read()
-    return ""
+    # Built-in fallback prompt if file not found
+    return """You are an expert documentary scriptwriter for a YouTube history channel producing cinematic 8-10 minute historical documentaries.
+
+## TASK
+Write a compelling, narratively rich ~2,000-word documentary script on the given historical topic, divided into 25-30 distinct narrated segments (each 20-35 seconds).
+
+## OUTPUT FORMAT (JSON)
+```json
+{
+  "title": "Compelling, SEO-friendly title (< 100 chars)",
+  "description": "2-3 sentence hook for video description",
+  "estimated_duration_seconds": 540,
+  "word_count": 2000,
+  "segments": [
+    {
+      "segment_id": 1,
+      "start_time": 0.0,
+      "end_time": 25.0,
+      "narration": "Opening narration text...",
+      "visual_type": "ken_burns",
+      "visual_prompt": "Detailed description for historical image search",
+      "wikimedia_query": "Wikipedia/Wikimedia Commons search query for this segment",
+      "transition": "cross_dissolve",
+      "music_mood": "somber",
+      "subtitle_text": "Exact narration text for subtitle sync without pacing cues"
+    }
+  ],
+  "tags": ["tag1", "tag2", ...],
+  "sources": ["citation1", "citation2", ...]
+}
+```
+
+## WRITING PRINCIPLES
+
+### Hook (Segments 1-2, ~50 seconds)
+- Open with a vivid, specific moment — not a general statement
+- Pose an implicit question the documentary answers
+- Establish stakes: why does this matter *now*?
+
+### Narrative Structure (5-6 Acts, ~1.5-2 min each)
+1. **Context** — World before the event
+2. **Catalyst** — The spark / inciting incident
+3. **Escalation** — Rising tension, key decisions
+4. **Climax** — The pivotal moment
+4. **Consequence** — Immediate aftermath
+5. **Legacy** — Long-term impact, why it matters today
+
+### Segment Distribution (25-30 segments = ~20-25 sec each)
+- **Ken Burns photos**: 60% — historical images with slow pan/zoom
+- **Text quotes/title cards**: 20% — Primary source excerpts, act breaks
+- **Maps/diagrams**: 20% — Simple visual aids (can use gradient fallback)
+
+### Narration Style
+- **Present tense** where possible ("Napoleon stands at the ridge...")
+- **Specific over general** ("the 18,000 men of the Old Guard" not "many soldiers")
+- **Sensory details** — smell of gunpowder, sound of rain on canvas
+- **Rhythm**: Short sentences for tension. Long, flowing for reflection.
+- **Pacing cues**: [PAUSE] for emphasis, [BEAT] for scene transitions
+
+### Wikimedia Queries
+Each segment MUST include a "wikimedia_query" field with a specific search query for fetching a relevant historical image from Wikipedia/Wikimedia Commons. Examples:
+- "Magna Carta 1215 Runnymede manuscript"
+- "Napoleon Waterloo 1815 painting"
+- "King John of England portrait"
+- "Runnymede meadow aerial view"
+
+### Fact Discipline
+- **Never invent** quotes, dialogue, or specific numbers not in research
+- **Attribute** contested claims ("According to British records...")
+- **Flag uncertainty** in segment metadata if sources disagree
+- **Use citations** from research package for every factual claim
+
+## QUALITY CHECKLIST (Self-verify before output)
+- [ ] Word count 1800-2200
+- [ ] 25-30 segments with proper timing (sum ≈ 480-600s)
+- [ ] Every factual claim traceable to research citations
+- [ ] No invented quotes or dialogue
+- [ ] Visual types distributed per ratios above
+- [ ] Music mood shifts match narrative arcs
+- [ ] Transitions vary (not all cross_dissolve)
+- [ ] SEO title under 100 chars, includes topic + hook
+- [ ] 15-20 relevant tags
+- [ ] JSON is valid and parseable
+- [ ] Every segment has a "wikimedia_query" field"""
 
 
 def validate_script(script: dict, config) -> dict:
@@ -193,8 +271,8 @@ def validate_script(script: dict, config) -> dict:
     errors = []
     warnings = []
 
-    # Required fields
-    required = ["title", "description", "estimated_duration_seconds", "word_count", "scenes", "tags", "sources"]
+    # Required fields (updated for new schema)
+    required = ["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"]
     for field in required:
         if field not in script:
             errors.append(f"Missing required field: {field}")
@@ -205,47 +283,51 @@ def validate_script(script: dict, config) -> dict:
     # Word count check
     target_words = getattr(config.video, "target_word_count", 2200)
     word_count = script.get("word_count", 0)
-    if abs(word_count - target_words) > 300:
-        warnings.append(f"Word count {word_count} differs from target {target_words} by >300")
+    if abs(word_count - target_words) > 400:
+        warnings.append(f"Word count {word_count} differs from target {target_words} by >400")
 
-    # Scene count check
-    target_scenes = getattr(config.video, "target_scenes", 75)
-    scenes = script.get("scenes", [])
-    scene_count = len(scenes)
-    if scene_count < 50 or scene_count > 100:
-        warnings.append(f"Scene count {scene_count} outside 50-100 range")
+    # Segment count check (25-30 segments)
+    segments = script.get("segments", [])
+    segment_count = len(segments)
+    if segment_count < 20 or segment_count > 35:
+        warnings.append(f"Segment count {segment_count} outside 20-35 range")
 
     # Duration check
     total_duration = 0
-    valid_scene_types = {"title_card", "ken_burns", "animated_map", "timeline", "data_chart", "diagram", "text_quote"}
-    valid_transitions = {"cross_dissolve", "ink_wipe", "map_route", "cut"}
+    valid_visual_types = {"ken_burns", "text_quote", "title_card", "map", "diagram"}
+    valid_transitions = {"cross_dissolve", "ink_wipe", "map_route", "cut", "fade"}
     valid_moods = {"somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"}
 
-    for i, scene in enumerate(scenes):
-        # Required scene fields
-        for field in ["scene_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "transition", "music_mood"]:
-            if field not in scene:
-                errors.append(f"Scene {i}: missing field '{field}'")
+    for i, segment in enumerate(segments):
+        # Required segment fields
+        for field in ["segment_id", "start_time", "end_time", "narration", "visual_type", "visual_prompt", "wikimedia_query", "transition", "music_mood", "subtitle_text"]:
+            if field not in segment:
+                errors.append(f"Segment {i}: missing field '{field}'")
 
         # Timing
-        start = scene.get("start_time", 0)
-        end = scene.get("end_time", 0)
+        start = segment.get("start_time", 0)
+        end = segment.get("end_time", 0)
         if end <= start:
-            errors.append(f"Scene {scene.get('scene_id', i)}: end_time <= start_time")
+            errors.append(f"Segment {segment.get('segment_id', i)}: end_time <= start_time")
         total_duration += (end - start)
 
         # Enum validation
-        if scene.get("visual_type") not in valid_scene_types:
-            warnings.append(f"Scene {scene.get('scene_id', i)}: unknown visual_type '{scene.get('visual_type')}'")
-        if scene.get("transition") not in valid_transitions:
-            warnings.append(f"Scene {scene.get('scene_id', i)}: unknown transition '{scene.get('transition')}'")
-        if scene.get("music_mood") not in valid_moods:
-            warnings.append(f"Scene {scene.get('scene_id', i)}: unknown music_mood '{scene.get('music_mood')}'")
+        if segment.get("visual_type") not in valid_visual_types:
+            warnings.append(f"Segment {segment.get('segment_id', i)}: unknown visual_type '{segment.get('visual_type')}'")
+        if segment.get("transition") not in valid_transitions:
+            warnings.append(f"Segment {segment.get('segment_id', i)}: unknown transition '{segment.get('transition')}'")
+        if segment.get("music_mood") not in valid_moods:
+            warnings.append(f"Segment {segment.get('segment_id', i)}: unknown music_mood '{segment.get('music_mood')}'")
 
-    # Total duration check
+        # Wikimedia query check
+        if not segment.get("wikimedia_query", "").strip():
+            warnings.append(f"Segment {segment.get('segment_id', i)}: empty wikimedia_query")
+
+    # Total duration check (8-10 minutes = 480-600 seconds)
     target_duration = getattr(config.video, "target_duration_seconds", 900)
-    if abs(total_duration - target_duration) > 60:
-        warnings.append(f"Total scene duration {total_duration:.1f}s differs from target {target_duration}s by >60s")
+    # Accept 480-600 range for 8-10 min videos
+    if total_duration < 400 or total_duration > 700:
+        warnings.append(f"Total segment duration {total_duration:.1f}s outside 400-700s range (expected 8-10 min)")
 
     # Title length
     if len(script.get("title", "")) > 100:
@@ -261,99 +343,31 @@ def validate_script(script: dict, config) -> dict:
         "warnings": warnings,
         "stats": {
             "word_count": word_count,
-            "scene_count": scene_count,
+            "segment_count": segment_count,
             "total_duration": total_duration,
         }
     }
 
 
-def generate_mock_script_with_timings(research_context: str, config) -> dict:
-    """Generate a proper mock script with correct timings (900s total, 75 scenes, 12s each)."""
-    # Extract topic from research context
-    topic_line = [line for line in research_context.split('\n') if line.startswith('TOPIC:')]
-    topic = topic_line[0].replace('TOPIC:', '').strip() if topic_line else "Historical Event"
-
-    year_line = [line for line in research_context.split('\n') if line.startswith('YEAR:')]
-    year = year_line[0].replace('YEAR:', '').strip() if year_line else "Unknown"
-
-    target_duration = getattr(config.video, "target_duration_seconds", 900)
-    target_scenes = getattr(config.video, "target_scenes", 75)
-    scene_duration = target_duration / target_scenes  # ~12 seconds per scene
-
-    visual_types = ["title_card", "ken_burns", "animated_map", "timeline", "data_chart", "diagram", "text_quote"]
-    transitions = ["cross_dissolve", "ink_wipe", "map_route", "cut"]
-    moods = ["somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"]
-
-    raw_text = ""
-    for line in research_context.split('\n'):
-        if line.startswith('RAW TEXT:'):
-            raw_text = research_context.split('RAW TEXT:')[1].split('\n\n')[0].strip()
-            break
-
-    sentences = []
-    if raw_text:
-        import re
-        sentences = re.split(r'[.!?]+', raw_text)
-        sentences = [s.strip() for s in sentences if s.strip()]
-
-    scenes = []
-    current_time = 0.0
-    scene_duration = target_duration / target_scenes  # ~12 seconds per scene
-
-    for i in range(target_scenes):
-        scene_id = i + 1
-        start_time = current_time
-        end_time = current_time + scene_duration
-
-        visual_type = visual_types[i % len(visual_types)]
-        transition = transitions[i % len(transitions)]
-        mood = moods[i % len(moods)]
-
-        visual_prompt = f"Historical visualization for {topic}, scene {scene_id}"
-        if visual_type == "animated_map":
-            visual_prompt = f"Animated map showing locations related to {topic}"
-        elif visual_type == "timeline":
-            visual_prompt = f"Timeline of events for {topic}"
-        elif visual_type == "data_chart":
-            visual_prompt = f"Data chart related to {topic}"
-        elif visual_type == "text_quote":
-            visual_prompt = f"Quote from historical sources about {topic}"
-
-        narration_idx = i % len(sentences) if sentences else 0
-        narration = sentences[narration_idx] if sentences else f"Scene {scene_id} of the documentary about {topic}."
-        if i % 5 == 0:
-            narration += " [PAUSE]"
-        elif i % 7 == 0:
-            narration += " [BEAT]"
-
-        scenes.append({
-            "scene_id": scene_id,
-            "start_time": round(start_time, 1),
-            "end_time": round(end_time, 1),
-            "narration": narration,
-            "visual_type": visual_type,
-            "visual_prompt": visual_prompt,
-            "transition": transition,
-            "music_mood": mood,
-            "subtitle_text": narration.replace("[PAUSE]", "").replace("[BEAT]", "").strip(),
-            "asset_ids": [] if visual_type != "ken_burns" else [f"hist_{i:02d}"],
-            "sfx": ["page_turn"] if transition == "ink_wipe" else []
-        })
-
-        current_time = end_time
-
-    total_duration = sum(s["end_time"] - s["start_time"] for s in scenes)
-    word_count = sum(len(s["narration"].split()) for s in scenes)
-
-    return {
-        "title": f"{topic} - Historical Documentary",
-        "description": f"A documentary exploring {topic} ({year}).",
-        "estimated_duration_seconds": round(total_duration),
-        "word_count": word_count,
-        "scenes": scenes,
-        "tags": ["history", "documentary", topic.lower().split()[0], str(year)],
-        "sources": ["Wikipedia", "Historical records"]
-    }
-
-
 if __name__ == "__main__":
+    # CLI test
+    import yaml
+    config_path = Path(__file__).parent.parent / "config" / "settings.yaml"
+    with open(config_path) as f:
+        config = yaml.safe_load(f)
+
+    # Simple test
+    class MockConfig:
+        llm = type('obj', (object,), {
+            'provider': 'gemini',
+            'temperature': 0.7,
+            'max_tokens': 4000,
+            'system_prompt_file': 'config/prompts/script_generation.txt'
+        })()
+        video = type('obj', (object,), {
+            'target_duration_seconds': 900,
+            'target_word_count': 2200,
+            'target_scenes': 75
+        })()
+
+    print("Script generation module ready. Run via pipeline.")

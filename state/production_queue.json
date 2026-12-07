@@ -2,350 +2,51 @@
   "videos": [
     {
       "video_id": "f1a2b3c4",
-      "topic": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law",
-      "title": "Magna Carta 1215: The Great Charter That Changed History Forever",
+      "topic": "The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
+      "title": "Fall of Constantinople 1453: The Day the World Changed Forever",
       "description": "",
       "tags": [],
-      "state": "rendering",
+      "state": "discovered",
       "created_at": "2026-12-07T00:00:00.000000+00:00",
-      "updated_at": "2026-12-07T02:47:19.106792+00:00",
+      "updated_at": "2026-12-07T00:00:00.000000+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
-        "topic": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law",
-        "year": 1215,
+        "topic": "The Fall of Constantinople in 1453, marking the end of the Byzantine Empire and the rise of the Ottoman Empire",
+        "year": 1453,
         "source": "wikipedia_on_this_day",
-        "date": "06-15",
-        "raw_text": "Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215. First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown. Though much of the original text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights.",
+        "date": "05-29",
+        "raw_text": "The Fall of Constantinople on May 29, 1453, marked the end of the Byzantine Empire after a 53-day siege by the Ottoman Empire under Sultan Mehmed II. The city's massive Theodosian Walls, which had protected it for over a thousand years, were breached by massive Ottoman cannons designed by the Hungarian engineer Orban. Emperor Constantine XI Palaiologos died fighting in the streets. The fall sent shockwaves through Christendom, cut off European trade routes to Asia (spurring the Age of Exploration), and established Istanbul as the Ottoman capital. Hagia Sophia was converted into a mosque. The event is widely considered the end of the Middle Ages and the beginning of the early modern period.",
         "wikipedia_pages": [
-          "Magna_Carta",
-          "King_John_of_England",
-          "Stephen_Langton",
-          "Runnymede",
-          "Rule_of_law",
-          "English_constitutional_history"
+          "Fall_of_Constantinople",
+          "Mehmed_II",
+          "Constantine_XI_Palaiologos",
+          "Theodosian_Walls",
+          "Orban_(engineer)",
+          "Hagia_Sophia",
+          "Byzantine_Empire",
+          "Ottoman_Empire",
+          "Age_of_Exploration"
         ],
-        "score": 0.95,
+        "score": 0.98,
         "topic_hash": "f1a2b3c4d5e6f789",
-        "entities": [],
+        "entities": [
+          {"id": "Q12541", "label": "Fall of Constantinople", "description": "Capture of the Byzantine capital by the Ottoman Empire in 1453"},
+          {"id": "Q192754", "label": "Mehmed II", "description": "Ottoman sultan who conquered Constantinople"},
+          {"id": "Q312641", "label": "Constantine XI Palaiologos", "description": "Last Byzantine emperor"},
+          {"id": "Q12491", "label": "Hagia Sophia", "description": "Former cathedral, later mosque, now museum in Istanbul"},
+          {"id": "Q43274", "label": "Theodosian Walls", "description": "Defensive walls of Constantinople"}
+        ],
         "visual_assets": [],
-        "citations": [],
+        "citations": [
+          "Nicolle, David. Constantinople 1453: The End of Byzantium. Osprey Publishing, 2000.",
+          "Runciman, Steven. The Fall of Constantinople 1453. Cambridge University Press, 1965.",
+          "Crowley, Roger. 1453: The Holy War for Constantinople and the Clash of Islam and the West. Hyperion, 2005."
+        ],
         "deep_research_done": true
       },
-      "script": {
-        "title": "The Magna Carta: How a Broken King Forged the Rule of Law",
-        "description": "In 1215, a cornered King John signed a document that would change history forever. Discover how the Magna Carta established the revolutionary idea that no one, not even a monarch, is above the law.",
-        "estimated_duration_seconds": 900,
-        "word_count": 2200,
-        "scenes": [
-          {
-            "scene_id": 1,
-            "start_time": 0.0,
-            "end_time": 15.0,
-            "narration": "June, 1215. The air at Runnymede is thick with tension. A King, desperate and cornered, sits before his own subjects. He holds a quill, his hand trembling slightly. He is about to sign away the absolute power of the English throne.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Cinematic historical painting of King John at Runnymede, medieval tents, angry barons in chainmail armor, overcast sky, dramatic lighting, 8k resolution, historical atmosphere --ar 16:9",
-            "asset_ids": [
-              "runnymede_painting_01"
-            ],
-            "transition": "cross_dissolve",
-            "music_mood": "tense",
-            "sfx": [
-              "quill_scratch",
-              "wind"
-            ],
-            "subtitle_text": "June, 1215. The air at Runnymede is thick with tension. A King, desperate and cornered, sits before his own subjects."
-          },
-          {
-            "scene_id": 2,
-            "start_time": 15.0,
-            "end_time": 30.0,
-            "narration": "This document, the Magna Carta, or 'Great Charter,' is not merely parchment and ink. It is the birth certificate of modern democracy. [PAUSE] But to understand why it happened, we must look at the man who was forced to sign it.",
-            "visual_type": "title_card",
-            "visual_prompt": "Close up of the Magna Carta parchment, aged paper, Latin calligraphy, wax seals, cinematic lighting, shallow depth of field --ar 16:9",
-            "asset_ids": [
-              "magna_carta_facsimile"
-            ],
-            "transition": "ink_wipe",
-            "music_mood": "mysterious",
-            "sfx": [
-              "page_turn"
-            ],
-            "subtitle_text": "This document, the Magna Carta, is the birth certificate of modern democracy. But to understand why it happened, we must look at the man who was forced to sign it."
-          },
-          {
-            "scene_id": 3,
-            "start_time": 30.0,
-            "end_time": 45.0,
-            "narration": "King John. The youngest son of Henry II, he spent his reign losing land, exhausting the royal treasury, and alienating the very people who kept him on the throne. England is a boiling pot of resentment.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Portrait of King John, regal but stern, medieval crown, intricate robes, oil painting style, dark background, cinematic, 8k --ar 16:9",
-            "asset_ids": [
-              "king_john_portrait"
-            ],
-            "transition": "cut",
-            "music_mood": "tense",
-            "sfx": [
-              "low_rumble"
-            ],
-            "subtitle_text": "King John. The youngest son of Henry II, he spent his reign losing land, exhausting the royal treasury, and alienating the very people who kept him on the throne."
-          },
-          {
-            "scene_id": 4,
-            "start_time": 45.0,
-            "end_time": 60.0,
-            "narration": "The year is 1215. The barons have had enough. They march on London, not as rebels, but as a force demanding a restoration of rights that John had systematically trampled. [BEAT] The stage is set for a confrontation.",
-            "visual_type": "animated_map",
-            "visual_prompt": "Animated map of 13th century England, showing movement of rebel baronial forces towards London and Runnymede, arrows indicating troop movements, medieval cartography style",
-            "asset_ids": [
-              "map_1215_england"
-            ],
-            "transition": "map_route",
-            "music_mood": "dramatic",
-            "sfx": [
-              "marching_boots"
-            ],
-            "subtitle_text": "The year is 1215. The barons have had enough. They march on London, demanding a restoration of rights that John had systematically trampled."
-          },
-          {
-            "scene_id": 5,
-            "start_time": 60.0,
-            "end_time": 75.0,
-            "narration": "Enter Archbishop Stephen Langton. A mediator in a time of chaos. He understands that if war breaks out, the realm will fall. He helps draft the charter, a bridge between a tyrant and his subjects.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Illustration of Stephen Langton in clerical robes, scholarly appearance, stone archway background, medieval manuscript style, soft lighting --ar 16:9",
-            "asset_ids": [
-              "stephen_langton_portrait"
-            ],
-            "transition": "cross_dissolve",
-            "music_mood": "peaceful",
-            "sfx": [
-              "church_bells_distant"
-            ],
-            "subtitle_text": "Enter Archbishop Stephen Langton. A mediator in a time of chaos. He helps draft the charter, a bridge between a tyrant and his subjects."
-          },
-          {
-            "scene_id": 6,
-            "start_time": 75.0,
-            "end_time": 90.0,
-            "narration": "The document focuses on four key areas: the rights of the church, protection from illegal imprisonment, access to swift justice, and limits on feudal payments. It is a direct assault on the concept of absolute royal power.",
-            "visual_type": "text_quote",
-            "visual_prompt": "Close up of the Latin text of the Magna Carta, highlighting specific lines, parchment texture, elegant font, spotlight effect --ar 16:9",
-            "asset_ids": [
-              "magna_carta_text"
-            ],
-            "transition": "cut",
-            "music_mood": "tense",
-            "sfx": [
-              "quill_write"
-            ],
-            "subtitle_text": "The document focuses on four key areas: the rights of the church, protection from illegal imprisonment, access to swift justice, and limits on feudal payments."
-          },
-          {
-            "scene_id": 7,
-            "start_time": 90.0,
-            "end_time": 105.0,
-            "narration": "For centuries, the King was the law. If he wanted your land, he took it. If he wanted you imprisoned, you stayed there. The Magna Carta changes this fundamental equation. [PAUSE] It asserts that the law is supreme.",
-            "visual_type": "diagram",
-            "visual_prompt": "Conceptual diagram showing the King beneath the law, balancing scales, medieval style, clean lines, high contrast --ar 16:9",
-            "asset_ids": [
-              "rule_of_law_diagram"
-            ],
-            "transition": "cross_dissolve",
-            "music_mood": "dramatic",
-            "sfx": [
-              "gavel_sound"
-            ],
-            "subtitle_text": "For centuries, the King was the law. The Magna Carta changes this fundamental equation. It asserts that the law is supreme."
-          },
-          {
-            "scene_id": 8,
-            "start_time": 105.0,
-            "end_time": 120.0,
-            "narration": "King John does not sign willingly. He views the charter as a humiliation. He is a man accustomed to command, now forced to negotiate. The ink on the parchment is barely dry before he begins plotting his revenge.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "King John looking angry in a dark room, candle light, deep shadows, cinematic historical drama style --ar 16:9",
-            "asset_ids": [
-              "king_john_angry"
-            ],
-            "transition": "cut",
-            "music_mood": "tense",
-            "sfx": [
-              "fire_crackle"
-            ],
-            "subtitle_text": "King John does not sign willingly. He views the charter as a humiliation. He is a man accustomed to command, now forced to negotiate."
-          },
-          {
-            "scene_id": 9,
-            "start_time": 120.0,
-            "end_time": 135.0,
-            "narration": "The consequences of the signing are immediate and chaotic. Civil war erupts. The charter is annulled by the Pope, who calls it 'shameful and demeaning.' The dream of peace seems to vanish in the smoke of conflict.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Medieval battlefield, smoke, soldiers clashing, burning village in the distance, dramatic historical art, cinematic --ar 16:9",
-            "asset_ids": [
-              "civil_war_scene"
-            ],
-            "transition": "ink_wipe",
-            "music_mood": "dramatic",
-            "sfx": [
-              "battle_sounds_distant"
-            ],
-            "subtitle_text": "The consequences of the signing are immediate and chaotic. Civil war erupts. The charter is annulled by the Pope, who calls it 'shameful and demeaning.'"
-          },
-          {
-            "scene_id": 10,
-            "start_time": 135.0,
-            "end_time": 150.0,
-            "narration": "Yet, ideas are harder to kill than kings. The Magna Carta survives. It is reissued by John's successors, becoming a cornerstone of English identity. It transforms from a peace treaty into a symbol of liberty.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Ancient library, monks preserving manuscripts, shelves of scrolls, soft golden light, dusty atmosphere --ar 16:9",
-            "asset_ids": [
-              "monk_archives"
-            ],
-            "transition": "cross_dissolve",
-            "music_mood": "peaceful",
-            "sfx": [
-              "page_turn"
-            ],
-            "subtitle_text": "Yet, ideas are harder to kill than kings. The Magna Carta survives. It is reissued by John's successors, becoming a cornerstone of English identity."
-          },
-          {
-            "scene_id": 11,
-            "start_time": 150.0,
-            "end_time": 165.0,
-            "narration": "Centuries later, its influence crosses the Atlantic. The American Founding Fathers look back to this moment at Runnymede. They see the seeds of their own Constitution and the Bill of Rights.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "American revolutionary era documents, quill and ink, parchment, soft light, historical museum setting --ar 16:9",
-            "asset_ids": [
-              "us_constitution_parchment"
-            ],
-            "transition": "cut",
-            "music_mood": "triumphant",
-            "sfx": [
-              "bell_toll"
-            ],
-            "subtitle_text": "Centuries later, its influence crosses the Atlantic. The American Founding Fathers look back to this moment at Runnymede."
-          },
-          {
-            "scene_id": 12,
-            "start_time": 165.0,
-            "end_time": 180.0,
-            "narration": "We live in a world where the rule of law is often taken for granted. But we owe that stability to a group of barons and a broken king in a field in 1215. The Magna Carta reminds us that power must always be checked.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Modern day Runnymede memorial, peaceful river Thames, green grass, stone monument, sunlight, cinematic --ar 16:9",
-            "asset_ids": [
-              "runnymede_memorial"
-            ],
-            "transition": "cross_dissolve",
-            "music_mood": "triumphant",
-            "sfx": [
-              "wind"
-            ],
-            "subtitle_text": "We live in a world where the rule of law is often taken for granted. We owe that stability to a group of barons and a broken king in a field in 1215."
-          },
-          {
-            "scene_id": 13,
-            "start_time": 180.0,
-            "end_time": 195.0,
-            "narration": "The story of the Magna Carta is not just about the past. It is a story about the fragility of freedom. It shows us that rights are not gifts from the powerful; they are reclaimed by the people.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Close up of an ancient wax seal on a document, red wax, intricate design, macro lens, sharp detail, cinematic lighting --ar 16:9",
-            "asset_ids": [
-              "wax_seal_detail"
-            ],
-            "transition": "cut",
-            "music_mood": "mysterious",
-            "sfx": [
-              "seal_press"
-            ],
-            "subtitle_text": "The story of the Magna Carta is not just about the past. It is a story about the fragility of freedom. Rights are not gifts; they are reclaimed."
-          },
-          {
-            "scene_id": 14,
-            "start_time": 195.0,
-            "end_time": 210.0,
-            "narration": "From the muddy banks of the Thames to the halls of modern parliaments, the legacy of Runnymede endures. It is the bedrock upon which our modern understanding of justice is built. [PAUSE] A promise made, a promise kept.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Wideshot of the British Parliament building at sunset, reflection in the Thames, dramatic orange and purple sky, wide angle, cinematic --ar 16:9",
-            "asset_ids": [
-              "parliament_building"
-            ],
-            "transition": "cross_dissolve",
-            "music_mood": "triumphant",
-            "sfx": [
-              "big_ben_chiming"
-            ],
-            "subtitle_text": "From the muddy banks of the Thames to the halls of modern parliaments, the legacy of Runnymede endures. It is the bedrock of our justice."
-          },
-          {
-            "scene_id": 15,
-            "start_time": 210.0,
-            "end_time": 225.0,
-            "narration": "And so, the Magna Carta remains more than just an old text. It is a testament to the idea that even the highest authority must answer to the law. A lesson that remains as vital today as it was 800 years ago.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Close up of the Magna Carta parchment, fading light, slow zoom in, dramatic atmosphere, historical aesthetic --ar 16:9",
-            "asset_ids": [
-              "magna_carta_final"
-            ],
-            "transition": "cut",
-            "music_mood": "peaceful",
-            "sfx": [
-              "page_turn_final"
-            ],
-            "subtitle_text": "The Magna Carta is a testament to the idea that even the highest authority must answer to the law. A lesson that remains as vital today as ever."
-          }
-        ],
-        "tags": [
-          "MagnaCarta",
-          "History",
-          "KingJohn",
-          "RuleOfLaw",
-          "Democracy",
-          "1215",
-          "MedievalHistory",
-          "Runnymede",
-          "HumanRights",
-          "EnglishHistory",
-          "ConstitutionalLaw",
-          "Documentary",
-          "Education",
-          "WorldHistory",
-          "Liberty"
-        ],
-        "sources": [
-          "Wikipedia: Magna_Carta",
-          "Wikipedia: King_John_of_England",
-          "Wikipedia: Stephen_Langton",
-          "Wikipedia: Runnymede",
-          "Wikipedia: Rule_of_law",
-          "Wikipedia: English_constitutional_history"
-        ]
-      },
-      "assets": {
-        "narration": "/tmp/f1a2b3c4_assets/narration.mp3",
-        "subtitles": "/tmp/f1a2b3c4_assets/subtitles.srt",
-        "images": [],
-        "ai_illustrations": [
-          {
-            "id": "ai_06",
-            "scene_id": 6,
-            "prompt": "Close up of the Latin text of the Magna Carta, highlighting specific lines, parchment texture, elegant font, spotlight effect --ar 16:9, ",
-            "negative_prompt": "",
-            "status": "pending_comfyui",
-            "path": ""
-          },
-          {
-            "id": "ai_07",
-            "scene_id": 7,
-            "prompt": "Conceptual diagram showing the King beneath the law, balancing scales, medieval style, clean lines, high contrast --ar 16:9, ",
-            "negative_prompt": "",
-            "status": "pending_comfyui",
-            "path": ""
-          }
-        ],
-        "sfx": [],
-        "thumbnail": "/tmp/f1a2b3c4_assets/thumbnail.jpg"
-      },
+      "script": null,
+      "assets": null,
       "render_output": null,
       "validation_result": null,
       "upload_result": null,
