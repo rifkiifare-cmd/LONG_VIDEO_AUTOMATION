@@ -127,8 +127,11 @@ def call_gemini_flash(system_prompt: str, user_prompt: str, temperature: float, 
         try:
             for model in client.models.list():
                 name = model.name.lower()
-                if "flash" in name and ("2.5" in name or "3" in name or "preview" in name):
-                    flash_models.append(model.name)
+                # API returns names like "models/gemini-1.5-flash-latest" - strip prefix
+                if name.startswith("models/"):
+                    name = name[7:]
+                if "flash" in name and ("2.5" in name or "3" in name or "preview" in name or "1.5" in name or "2.0" in name):
+                    flash_models.append(name)
         except Exception:
             pass
 
