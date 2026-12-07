@@ -153,7 +153,7 @@ def render_video_github_actions(video, config, state_manager):
         )
 
         print("Encoding final video with audio mix and subtitles...")
-        result = subprocess.run(final_cmd, capture_output=True, text=True, timeout=300)
+        result = subprocess.run(final_cmd, capture_output=True, text=True, timeout=600)
         if result.returncode != 0:
             raise RuntimeError(f"Final encoding failed: {result.stderr}")
 
