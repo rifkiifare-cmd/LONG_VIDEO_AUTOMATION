@@ -27,10 +27,29 @@ def validate_video(video, config, state_manager):
     video_id = video.video_id
     render_output = video.render_output or {}
 
-    # Get video path from render output (R2 download or local)
-    video_path = Path(render_output.get("local_path", f"/tmp/{video_id}.mp4"))
+    # Get video path from render output - check multiple locations
+    video_path = None
 
-    if not video_path.exists():
+    # 1. Check render_output.local_path
+    if render_output.get("local_path"):
+        p = Path(render_output["local_path"])
+        if p.exists():
+            video_path = p
+
+    # 2. Check workspace .render directory
+    if not video_path:
+        workspace = os.environ.get("GITHUB_WORKSPACE", ".")
+        p = Path(f"{workspace}/.render/{video_id}/{video_id}.mp4")
+        if p.exists():
+            video_path = p
+
+    # 3. Fallback to /tmp
+    if not video_path:
+        p = Path(f"/tmp/{video_id}.mp4")
+        if p.exists():
+            video_path = p
+
+    if not video_path or not video_path.exists():
         return {"success": False, "error": f"Video file not found: {video_path}"}
 
     # Run validation
