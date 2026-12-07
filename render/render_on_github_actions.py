@@ -39,23 +39,27 @@ def render_video_github_actions(video, config, state_manager):
     script = video.script or {}
     assets = video.assets or {}
 
-    # Setup workspace
-    work_dir = Path(f"/tmp/{video_id}")
+    # Setup workspace (use workspace directory for persistence across retries)
+    work_dir = Path(f"{os.environ.get('GITHUB_WORKSPACE', '.')}/.render/{video_id}")
     work_dir.mkdir(parents=True, exist_ok=True)
     output_path = work_dir / f"{video_id}.mp4"
+
+    # Asset directory in workspace (persists across steps)
+    asset_dir = Path(f"{os.environ.get('GITHUB_WORKSPACE', '.')}/.assets/{video_id}")
+    asset_dir.mkdir(parents=True, exist_ok=True)
 
     try:
         print(f"[GitHub Actions] Starting fast FFmpeg render for {video_id}")
 
-        # 1. Get narration audio path
-        narration_path = Path(assets.get("narration", f"/tmp/{video_id}_assets/narration.mp3"))
-        if not narration_path.exists():
-            raise FileNotFoundError(f"Narration audio not found: {narration_path}")
+        # 1. Get narration audio path - check multiple locations
+        narration_path = find_asset_file(assets.get("narration"), video_id, "narration.mp3", asset_dir)
+        if not narration_path or not narration_path.exists():
+            raise FileNotFoundError(f"Narration audio not found (tried: {assets.get('narration')}, {asset_dir}/narration.mp3)")
 
         # 2. Get subtitle path
-        subtitle_path = Path(assets.get("subtitles", f"/tmp/{video_id}_assets/subtitles.srt"))
-        if not subtitle_path.exists():
-            raise FileNotFoundError(f"Subtitle file not found: {subtitle_path}")
+        subtitle_path = find_asset_file(assets.get("subtitles"), video_id, "subtitles.srt", asset_dir)
+        if not subtitle_path or not subtitle_path.exists():
+            raise FileNotFoundError(f"Subtitle file not found (tried: {assets.get('subtitles')}, {asset_dir}/subtitles.srt)")
 
         # 3. Get image assets (downloaded or fallback gradients)
         image_assets = assets.get("images", [])
@@ -90,9 +94,9 @@ def render_video_github_actions(video, config, state_manager):
             if not img_asset:
                 raise ValueError(f"No image assets available for segment {segment_id}")
 
-            img_path = Path(img_asset["path"])
-            if not img_path.exists():
-                raise FileNotFoundError(f"Image file not found: {img_path}")
+            img_path = find_asset_file(img_asset.get("path"), video_id, f"image_{segment_id}.jpg", asset_dir)
+            if not img_path or not img_path.exists():
+                raise FileNotFoundError(f"Image file not found: {img_asset.get('path')}")
 
             # Calculate exact duration from segment timing
             duration = segment.get("end_time", 0) - segment.get("start_time", 0)
@@ -523,6 +527,34 @@ def create_placeholder_thumbnail(thumbnail_path: Path, script: dict, config: dic
 
     img.save(thumbnail_path, "JPEG", quality=95)
     print(f"Generated placeholder thumbnail: {thumbnail_path}")
+
+
+def find_asset_file(stored_path: str | None, video_id: str, fallback_name: str, asset_dir: Path) -> Path | None:
+    """Find asset file checking multiple possible locations."""
+    if not stored_path:
+        return None
+
+    # 1. Check the exact stored path
+    p = Path(stored_path)
+    if p.exists():
+        return p
+
+    # 2. Check workspace asset directory
+    p = asset_dir / fallback_name
+    if p.exists():
+        return p
+
+    # 3. Check /tmp fallback
+    p = Path(f"/tmp/{video_id}_assets/{fallback_name}")
+    if p.exists():
+        return p
+
+    # 4. Check work_dir
+    p = Path(f".render/{video_id}/{fallback_name}")
+    if p.exists():
+        return p
+
+    return None
 
 
 if __name__ == "__main__":
