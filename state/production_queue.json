@@ -6,9 +6,9 @@
       "title": "Magna Carta 1215: The Great Charter That Changed History Forever",
       "description": "",
       "tags": [],
-      "state": "discovered",
+      "state": "validating",
       "created_at": "2026-12-07T00:00:00.000000+00:00",
-      "updated_at": "2026-12-07T00:00:00.000000+00:00",
+      "updated_at": "2026-12-07T05:39:45.666441+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -32,8 +32,148 @@
         "citations": [],
         "deep_research_done": true
       },
-      "script": null,
-      "assets": null,
+      "script": {
+        "title": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law (1215): Test Documentary",
+        "description": "A 45-second test documentary exploring The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law in 1215.",
+        "estimated_duration_seconds": 60,
+        "word_count": 403,
+        "segments": [
+          {
+            "segment_id": 1,
+            "start_time": 0.0,
+            "end_time": 12.0,
+            "narration": "Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown Though [PAUSE]",
+            "visual_type": "ken_burns",
+            "visual_prompt": "Historical visualization for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law, segment 1",
+            "wikimedia_query": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law historical painting",
+            "transition": "cross_dissolve",
+            "music_mood": "somber",
+            "subtitle_text": "Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown Though"
+          },
+          {
+            "segment_id": 2,
+            "start_time": 12.0,
+            "end_time": 24.0,
+            "narration": "much of the original text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make",
+            "visual_type": "ken_burns",
+            "visual_prompt": "Historical visualization for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law, segment 2",
+            "wikimedia_query": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law 1215 map",
+            "transition": "ink_wipe",
+            "music_mood": "tense",
+            "subtitle_text": "much of the original text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make"
+          },
+          {
+            "segment_id": 3,
+            "start_time": 24.0,
+            "end_time": 36.0,
+            "narration": "peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown Though much of the original text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights Magna Carta Libertatum, commonly",
+            "visual_type": "text_quote",
+            "visual_prompt": "Historical quote about The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law",
+            "wikimedia_query": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law portrait",
+            "transition": "map_route",
+            "music_mood": "triumphant",
+            "subtitle_text": "peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown Though much of the original text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights Magna Carta Libertatum, commonly"
+          },
+          {
+            "segment_id": 4,
+            "start_time": 36.0,
+            "end_time": 48.0,
+            "narration": "called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown Though much of the original [PAUSE]",
+            "visual_type": "ken_burns",
+            "visual_prompt": "Historical visualization for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law, segment 4",
+            "wikimedia_query": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law battlefield",
+            "transition": "cut",
+            "music_mood": "mysterious",
+            "subtitle_text": "called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular king and a group of rebel barons, it promised the protection of church rights, protection for the barons from illegal imprisonment, access to swift justice, and limitations on feudal payments to the Crown Though much of the original"
+          },
+          {
+            "segment_id": 5,
+            "start_time": 48.0,
+            "end_time": 60.0,
+            "narration": "text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular [BEAT]",
+            "visual_type": "title_card",
+            "visual_prompt": "Title card for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law",
+            "wikimedia_query": "The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law architecture",
+            "transition": "fade",
+            "music_mood": "peaceful",
+            "subtitle_text": "text was repealed or rewritten over the centuries, Magna Carta remains a powerful symbol of liberty and the rule of law, influencing constitutional documents worldwide including the United States Constitution and Bill of Rights Magna Carta Libertatum, commonly called Magna Carta or Magna Carta Libertatum, is a royal charter of rights agreed to by King John of England at Runnymede, near Windsor, on 15 June 1215 First drafted by Archbishop of Canterbury Stephen Langton to make peace between the unpopular"
+          }
+        ],
+        "tags": [
+          "history",
+          "documentary",
+          "test",
+          "signing",
+          "1215"
+        ],
+        "sources": [
+          "Wikipedia",
+          "Historical records"
+        ]
+      },
+      "assets": {
+        "narration": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/narration.mp3",
+        "subtitles": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/subtitles.srt",
+        "images": [
+          {
+            "id": "img_00",
+            "segment_id": 1,
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/historical_images/fallback_00.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical visualization for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law, segment 1",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
+          },
+          {
+            "id": "img_01",
+            "segment_id": 2,
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/historical_images/fallback_01.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical visualization for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law, segment 2",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
+          },
+          {
+            "id": "img_02",
+            "segment_id": 3,
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/historical_images/fallback_02.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical quote about The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
+          },
+          {
+            "id": "img_03",
+            "segment_id": 4,
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/historical_images/fallback_03.jpg",
+            "source": "gradient_fallback",
+            "title": "Historical visualization for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law, segment 4",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
+          },
+          {
+            "id": "img_04",
+            "segment_id": 5,
+            "path": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/historical_images/fallback_04.jpg",
+            "source": "gradient_fallback",
+            "title": "Title card for The signing of the Magna Carta in 1215, establishing the principle that everyone including the king is subject to the law",
+            "url": "",
+            "width": 1920,
+            "height": 1080,
+            "is_fallback": true
+          }
+        ],
+        "sfx": [],
+        "thumbnail": "/home/runner/work/LONG_VIDEO_AUTOMATION/LONG_VIDEO_AUTOMATION/.assets/test_45s_001/thumbnail.jpg"
+      },
       "render_output": null,
       "validation_result": null,
       "upload_result": null,
