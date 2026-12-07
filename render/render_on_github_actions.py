@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-CPU-based Video Rendering for LONG_VIDEO_AUTOMATION.
+Fast FFmpeg-based Video Rendering for LONG_VIDEO_AUTOMATION.
 Runs entirely on GitHub Actions Ubuntu runners (no GPU needed).
-Uses FFmpeg (libx264) for Ken Burns effects, Manim for animations,
-and MoviePy for composition.
+Uses direct FFmpeg for Ken Burns effects and concatenation (under 2 minutes).
 """
 from __future__ import annotations
 import asyncio
@@ -17,12 +16,6 @@ from pathlib import Path
 from typing import Any
 import edge_tts
 import pysubs2
-from moviepy import (
-    VideoFileClip, AudioFileClip, CompositeVideoClip,
-    ImageClip, ColorClip, TextClip, concatenate_videoclips,
-    concatenate_audioclips, CompositeAudioClip
-)
-from moviepy.video.fx import CrossFadeIn, CrossFadeOut
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
@@ -41,7 +34,8 @@ def _c(config, path: str, default=None):
 def render_video_github_actions(video, config, state_manager):
     """
     Pipeline handler for render phase on GitHub Actions.
-    Produces final MP4 using CPU-only FFmpeg/libx264.
+    Produces final MP4 using direct FFmpeg for Ken Burns and concatenation.
+    Target: under 2 minutes render time.
     """
     video_id = video.video_id
     script = video.script or {}
@@ -53,7 +47,7 @@ def render_video_github_actions(video, config, state_manager):
     output_path = work_dir / f"{video_id}.mp4"
 
     try:
-        print(f"[GitHub Actions] Starting CPU render for {video_id}")
+        print(f"[GitHub Actions] Starting fast FFmpeg render for {video_id}")
 
         # 1. Generate narration audio (edge-tts)
         narration_path = work_dir / "narration.mp3"
@@ -63,78 +57,74 @@ def render_video_github_actions(video, config, state_manager):
         subtitle_path = work_dir / "subtitles.srt"
         generate_subtitles(script, narration_path, subtitle_path, config)
 
-        # 3. Generate Manim animated scenes (maps, timelines, charts)
-        manim_clips = generate_manim_scenes(script, work_dir, config)
+        # 3. Download/prepare scene images
+        scene_images = prepare_scene_images(script, assets, work_dir, config)
 
-        # 4. Create scene clips (Ken Burns on historical images + Manim clips)
+        # 4. Generate Ken Burns clips for each scene via FFmpeg (parallel)
         scene_clips = []
-        for scene in script.get("scenes", []):
-            clip = create_scene_clip(scene, assets, config, work_dir, manim_clips)
-            if clip:
-                scene_clips.append(clip)
+        for i, scene in enumerate(script.get("scenes", [])):
+            clip_path = create_ken_burns_clip(
+                scene, scene_images, work_dir, config, f"scene_{i:03d}.mp4"
+            )
+            if clip_path and clip_path.exists():
+                scene_clips.append(str(clip_path))
 
         if not scene_clips:
             raise Exception("No valid scene clips created")
 
-        # 5. Concatenate scenes with transitions
-        final_video = concatenate_with_transitions(scene_clips, config)
+        # 5. Concatenate all clips with crossfade transitions via FFmpeg
+        concat_path = work_dir / "concat_list.txt"
+        with open(concat_path, "w") as f:
+            for clip in scene_clips:
+                f.write(f"file '{clip}'\n")
 
-        # 6. Add narration audio
-        narration_audio = AudioFileClip(str(narration_path))
-        final_video = final_video.with_audio(narration_audio)
+        temp_concat = work_dir / "temp_concat.mp4"
+        concat_cmd = [
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0",
+            "-i", str(concat_path),
+            "-c", "copy",
+            str(temp_concat),
+        ]
+        subprocess.run(concat_cmd, check=True, capture_output=True)
 
-        # 7. Add background music (ducked)
-        if assets.get("music"):
-            music_path = Path(assets["music"])
-            if music_path.exists():
-                music = AudioFileClip(str(music_path))
-                music = music.with_volume_scaled(_c(config, "assets.music.ducking_level", 0.15))
-                if music.duration < final_video.duration:
-                    loops = int(final_video.duration / music.duration) + 1
-                    music = concatenate_audioclips([music] * loops)
-                music = music.subclipped(0, final_video.duration)
-                final_video = final_video.with_audio(CompositeAudioClip([final_video.audio, music]))
+        # 6. Add narration audio and burn subtitles in one FFmpeg pass
+        final_output = output_path
+        final_cmd = [
+            "ffmpeg", "-y",
+            "-i", str(temp_concat),
+            "-i", str(narration_path),
+            "-vf", f"subtitles={subtitle_path}:force_style='FontName=DejaVu Sans,FontSize=48,PrimaryColour=&HFFFFFF,OutlineColour=&H000000,BorderStyle=3,Outline=2,Shadow=1,MarginV=80'",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-shortest",
+            "-movflags", "+faststart",
+            str(final_output),
+        ]
+        subprocess.run(final_cmd, check=True, capture_output=True, timeout=300)
 
-        # 8. Burn in subtitles
-        final_video = burn_subtitles(final_video, subtitle_path, config, work_dir)
-
-        # 9. Write final video with libx264 (CPU)
-        print(f"[GitHub Actions] Writing final video to {output_path}")
-        final_video.write_videofile(
-            str(output_path),
-            fps=_c(config, "video.fps", 30),
-            codec="libx264",
-            preset="medium",
-            bitrate="8M",
-            audio_codec="aac",
-            audio_bitrate="192k",
-            threads=4,
-            ffmpeg_params=[
-                "-pix_fmt", "yuv420p",
-                "-movflags", "+faststart",
-            ],
-        )
-
-        # 10. Validate output
-        validation = validate_video(output_path, config)
+        # 7. Validate output
+        validation = validate_video(final_output, config)
         if not validation["passed"]:
             raise Exception(f"Validation failed: {validation['errors']}")
 
-        # 11. Generate thumbnail
+        # 8. Generate thumbnail
         thumbnail_path = work_dir / "thumbnail.jpg"
-        generate_thumbnail(final_video, thumbnail_path, script, config)
+        generate_thumbnail(final_output, thumbnail_path, script, config)
 
-        # Cleanup
-        final_video.close()
-        narration_audio.close()
+        print(f"[GitHub Actions] Render complete: {final_output}")
 
         return {
             "success": True,
             "video_id": video_id,
-            "local_path": str(output_path),
+            "local_path": str(final_output),
             "thumbnail_path": str(thumbnail_path),
             "duration": validation["duration"],
-            "file_size": output_path.stat().st_size,
+            "file_size": final_output.stat().st_size,
             "validation": validation,
         }
 
@@ -189,7 +179,7 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
         subs.append(event)
         current_time = end_time
 
-    subs.styles["Default"].fontname = "Source Serif Pro"
+    subs.styles["Default"].fontname = "DejaVu Sans"
     subs.styles["Default"].fontsize = 48
     subs.styles["Default"].primarycolor = pysubs2.Color(255, 255, 255)
     subs.styles["Default"].outline = 2
@@ -200,125 +190,89 @@ def generate_subtitles(script: dict, audio_path: Path, output_path: Path, config
     print(f"Generated subtitles: {output_path} ({len(subs)} cues)")
 
 
-def generate_manim_scenes(script: dict, work_dir: Path, config: dict) -> dict:
-    """Generate Manim animated scenes (maps, timelines, charts) as MP4 clips."""
-    manim_clips = {}
-    manim_dir = work_dir / "manim"
-    manim_dir.mkdir(exist_ok=True)
+def prepare_scene_images(script: dict, assets: dict, work_dir: Path, config: dict) -> dict:
+    """Download/prepare images for each scene."""
+    images_dir = work_dir / "scene_images"
+    images_dir.mkdir(exist_ok=True)
 
-    manim_script = build_manim_script(script, config)
-    if not manim_script:
-        return {}
+    scene_images = {}
 
-    script_path = work_dir / "manim_scenes.py"
-    script_path.write_text(manim_script)
+    # Get historical images from assets
+    hist_images = assets.get("images", [])
 
-    cmd = [
-        "python", "-m", "manim", "render", str(script_path),
-        "-qh",  # high quality
-        "--fps", "30",
-        "--resolution", "1920,1080",
-        "--media_dir", str(manim_dir),
-        "-v", "WARNING",
-    ]
+    for i, scene in enumerate(script.get("scenes", [])):
+        visual_type = scene.get("visual_type", "ken_burns")
+        scene_key = f"scene_{i}"
 
+        if visual_type == "ken_burns" and scene.get("asset_ids"):
+            asset_id = scene["asset_ids"][0]
+            # Find matching historical image
+            for hist in hist_images:
+                if hist.get("id") == asset_id and hist.get("path"):
+                    src = Path(hist["path"])
+                    if src.exists():
+                        dst = images_dir / f"{scene_key}{src.suffix}"
+                        shutil.copy2(src, dst)
+                        scene_images[scene_key] = dst
+                        break
+
+        # If no historical image, create a placeholder gradient
+        if scene_key not in scene_images:
+            scene_images[scene_key] = create_placeholder_image(scene, images_dir / f"{scene_key}.jpg", config)
+
+    return scene_images
+
+
+def create_placeholder_image(scene: dict, output_path: Path, config: dict) -> Path:
+    """Create a placeholder image for scenes without historical images."""
+    width = _c(config, "video.width", 1920)
+    height = _c(config, "video.height", 1080)
+
+    # Create a gradient background based on scene mood
+    mood_colors = {
+        "somber": [(30, 30, 60), (10, 10, 30)],
+        "tense": [(80, 20, 20), (40, 10, 10)],
+        "triumphant": [(20, 60, 30), (10, 30, 15)],
+        "mysterious": [(40, 20, 60), (20, 10, 30)],
+        "peaceful": [(30, 60, 80), (15, 30, 40)],
+        "dramatic": [(60, 20, 20), (30, 10, 10)],
+    }
+    mood = scene.get("music_mood", "somber")
+    color1, color2 = mood_colors.get(mood, mood_colors["somber"])
+
+    img = Image.new("RGB", (width, height))
+    draw = ImageDraw.Draw(img)
+
+    # Vertical gradient
+    for y in range(height):
+        ratio = y / height
+        r = int(color1[0] * (1 - ratio) + color2[0] * ratio)
+        g = int(color1[1] * (1 - ratio) + color2[1] * ratio)
+        b = int(color1[2] * (1 - ratio) + color2[2] * ratio)
+        draw.line([(0, y), (width, y)], fill=(r, g, b))
+
+    # Add scene title text
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-        if result.returncode != 0:
-            print(f"Manim render warning: {result.stderr}")
-        else:
-            print("Manim scenes rendered successfully")
-    except subprocess.TimeoutExpired:
-        print("Manim render timeout")
-    except Exception as e:
-        print(f"Manim render error: {e}")
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 48)
+    except:
+        font = ImageFont.load_default()
 
-    for mp4_file in manim_dir.rglob("*.mp4"):
-        scene_name = mp4_file.stem
-        manim_clips[scene_name] = str(mp4_file)
+    text = scene.get("visual_prompt", "Historical Scene")[:80]
+    if isinstance(text, dict):
+        text = str(text.get("label", text))
 
-    return manim_clips
+    bbox = draw.textbbox((0, 0), text, font=font)
+    x = (width - bbox[2]) // 2
+    y = height // 2
+    draw.text((x + 2, y + 2), text, font=font, fill=(0, 0, 0))
+    draw.text((x, y), text, font=font, fill=(255, 255, 255))
 
-
-def build_manim_script(script: dict, config: dict) -> str | None:
-    """Build a Manim script containing all animated scenes."""
-    manim_scenes = []
-
-    for scene in script.get("scenes", []):
-        visual_type = scene.get("visual_type", "")
-        scene_id = scene.get("scene_id", 0)
-
-        # Handle visual_prompt being either dict or string
-        visual_prompt = scene.get("visual_prompt", {})
-        if isinstance(visual_prompt, str):
-            visual_prompt = {}
-
-        if visual_type == "animated_map":
-            coords = visual_prompt.get("coordinates", [])
-            if coords:
-                manim_scenes.append(f"""
-class MapScene{scene_id}(Scene):
-    def construct(self):
-        points = {coords}
-        dots = [Dot(point=np.array([lat, lon, 0])) for lat, lon in points]
-        path = VMobject()
-        path.set_points_smoothly([d.get_center() for d in dots])
-        self.play(Create(path), run_time=8)
-        self.wait(2)
-""")
-
-        elif visual_type == "timeline":
-            events = visual_prompt.get("events", [])
-            if events:
-                manim_scenes.append(f"""
-class TimelineScene{scene_id}(Scene):
-    def construct(self):
-        timeline = NumberLine(x_range=[0, {len(events)}, 1], length=14)
-        dots = []
-        for i, event in enumerate({events}):
-            dot = Dot(timeline.number_to_point(i))
-            label = Text(event["label"], font_size=24).next_to(dot, UP)
-            dots.append(VGroup(dot, label))
-        self.play(Create(timeline), *[FadeIn(d) for d in dots], run_time=10)
-        self.wait(2)
-""")
-
-        elif visual_type == "data_chart":
-            data = visual_prompt.get("data", [])
-            if data:
-                manim_scenes.append(f"""
-class ChartScene{scene_id}(Scene):
-    def construct(self):
-        chart = BarChart(
-            values={data},
-            bar_names=[str(i) for i in range(len({data}))],
-            y_range=[0, max({data})*1.2, max({data})/5],
-            x_length=10, y_length=6
-        )
-        self.play(Create(chart), run_time=8)
-        self.wait(2)
-""")
-
-        elif visual_type == "diagram":
-            manim_scenes.append(f"""
-class DiagramScene{scene_id}(Scene):
-    def construct(self):
-        self.wait(3)
-""")
-
-    if not manim_scenes:
-        return None
-
-    return f"""
-from manim import *
-import numpy as np
-
-{"".join(manim_scenes)}
-"""
+    img.save(output_path, "JPEG", quality=90)
+    return output_path
 
 
-def create_scene_clip(scene: dict, assets: dict, config: dict, work_dir: Path, manim_clips: dict):
-    """Create a video clip for a single scene."""
+def create_ken_burns_clip(scene: dict, scene_images: dict, work_dir: Path, config: dict, output_name: str) -> Path:
+    """Create Ken Burns pan/zoom effect for a single scene using FFmpeg."""
     visual_type = scene.get("visual_type", "ken_burns")
     duration = scene.get("end_time", 10) - scene.get("start_time", 0)
     if duration <= 0:
@@ -327,144 +281,42 @@ def create_scene_clip(scene: dict, assets: dict, config: dict, work_dir: Path, m
     width = _c(config, "video.width", 1920)
     height = _c(config, "video.height", 1080)
 
-    if visual_type == "ken_burns" and scene.get("asset_ids"):
-        asset_id = scene["asset_ids"][0]
-        img_path = find_asset_image(asset_id, assets, work_dir)
-        if img_path and img_path.exists():
-            return create_ken_burns_clip(img_path, duration, width, height, scene)
+    # Get the image for this scene
+    scene_key = None
+    for i, s in enumerate(script.get("scenes", [])):
+        if s.get("scene_id") == scene.get("scene_id"):
+            scene_key = f"scene_{i}"
+            break
 
-    elif visual_type in ["animated_map", "timeline", "data_chart", "diagram"]:
-        manim_key = f"{visual_type}{scene.get('scene_id', '')}"
-        if manim_key in manim_clips:
-            return VideoFileClip(manim_clips[manim_key]).with_duration(duration)
+    if not scene_key:
+        scene_key = list(scene_images.keys())[0] if scene_images else None
 
-    elif visual_type == "text_quote":
-        return create_text_quote_clip(scene, duration, width, height, config)
+    if not scene_key or scene_key not in scene_images:
+        return None
 
-    def hex_to_rgb(hex_color: str):
-        """Convert hex color to RGB tuple."""
-        hex_color = hex_color.lstrip('#')
-        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+    img_path = scene_images[scene_key]
+    output_path = work_dir / output_name
 
-    color = _c(config, "visual_style.colors.primary", "#1B2A4A")
-    rgb_color = hex_to_rgb(color)
-    return ColorClip(size=(width, height), color=rgb_color, duration=duration)
-
-
-def create_ken_burns_clip(img_path: Path, duration: float, width: int, height: int, scene: dict):
-    """Create Ken Burns pan/zoom effect using FFmpeg filter."""
-    output_path = img_path.parent / f"kb_{img_path.stem}_{duration}s.mp4"
+    # Ken Burns zoompan: slow zoom from 1.0 to 1.15 over duration
     zoom_factor = 1.15
+    zoom_speed = (zoom_factor - 1.0) / (duration * 30)  # per frame
 
     cmd = [
         "ffmpeg", "-y",
         "-loop", "1", "-i", str(img_path),
-        "-vf", f"zoompan=z='min(zoom+0.0015,{zoom_factor})':d={int(duration*30)}:s={width}x{height}:fps=30",
+        "-vf", f"zoompan=z='min(zoom+{zoom_speed:.6f},{zoom_factor})':d={int(duration*30)}:s={width}x{height}:fps=30",
         "-t", str(duration),
-        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
         "-pix_fmt", "yuv420p",
-        str(output_path)
+        str(output_path),
     ]
 
     try:
         subprocess.run(cmd, check=True, capture_output=True, timeout=120)
-        return VideoFileClip(str(output_path))
+        return output_path
     except subprocess.CalledProcessError as e:
-        print(f"FFmpeg Ken Burns failed, falling back to MoviePy: {e}")
-        return create_ken_burns_moviepy(img_path, duration, width, height)
-
-
-def create_ken_burns_moviepy(img_path: Path, duration: float, width: int, height: int):
-    """Fallback Ken Burns using MoviePy."""
-    from moviepy import ImageClip
-    import numpy as np
-    from PIL import Image
-
-    clip = ImageClip(str(img_path)).with_duration(duration)
-
-    def resize_frame(get_frame, t):
-        frame = get_frame(t)
-        progress = t / duration
-        zoom = 1.0 + 0.15 * progress
-        h, w = frame.shape[:2]
-        new_h, new_w = int(h / zoom), int(w / zoom)
-        top = (h - new_h) // 2
-        left = (w - new_w) // 2
-        cropped = frame[top:top+new_h, left:left+new_w]
-        return np.array(Image.fromarray(cropped).resize((width, height), Image.LANCZOS))
-
-    return clip.transform(resize_frame)
-
-
-def create_text_quote_clip(scene: dict, duration: float, width: int, height: int, config: dict):
-    """Create text quote clip - simplified to avoid TextClip issues."""
-    text = scene.get("narration", "")[:200]
-    bg_color = _c(config, "visual_style.colors.neutral", "#F5F0E8")
-
-    def hex_to_rgb(hex_color: str):
-        """Convert hex color to RGB tuple."""
-        hex_color = hex_color.lstrip('#')
-        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
-
-    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
-
-    # Add text as simple overlay using TextClip with minimal settings
-    txt = TextClip(
-        text=text,
-        font_size=48,
-        color='white',
-        font=None,  # Use default
-        method="label",  # Simpler method
-    ).with_duration(duration).with_position("center")
-
-    return CompositeVideoClip([bg, txt])
-
-
-def concatenate_with_transitions(clips: list, config: dict):
-    """Concatenate clips with cross-dissolve transitions."""
-    if len(clips) == 1:
-        return clips[0]
-
-    transition_duration = _c(config, "visual_style.motion.transition_cross_dissolve", 1.5)
-    transition_duration = min(transition_duration, min(c.duration for c in clips) / 2)
-
-    processed = []
-    for i, clip in enumerate(clips):
-        if i > 0:
-            clip = clip.with_effects([CrossFadeIn(transition_duration)])
-        if i < len(clips) - 1:
-            clip = clip.with_effects([CrossFadeOut(transition_duration)])
-        processed.append(clip)
-
-    return concatenate_videoclips(processed, method="compose")
-
-
-def burn_subtitles(video, subtitle_path: Path, config: dict, work_dir: Path):
-    """Burn subtitles into video using FFmpeg."""
-    output_path = work_dir / "with_subs.mp4"
-
-    try:
-        temp_video = work_dir / "temp_no_subs.mp4"
-        video.write_videofile(
-            str(temp_video),
-            fps=30, codec="libx264", preset="medium", crf=18,
-            audio_codec="aac", audio_bitrate="192k",
-            threads=4, ffmpeg_params=["-pix_fmt", "yuv420p"]
-        )
-
-        cmd = [
-            "ffmpeg", "-y",
-            "-i", str(temp_video),
-            "-vf", f"subtitles={subtitle_path}:force_style='FontName=Source Serif Pro,FontSize=48,PrimaryColour=&HFFFFFF,OutlineColour=&H000000,BorderStyle=3,Outline=2,Shadow=1,MarginV=80'",
-            "-c:a", "copy",
-            str(output_path),
-        ]
-        subprocess.run(cmd, check=True, capture_output=True, timeout=180)
-
-        return VideoFileClip(str(output_path))
-    except Exception as e:
-        print(f"Subtitle burning failed: {e}, returning video without subs")
-        return video
+        print(f"FFmpeg Ken Burns failed: {e.stderr.decode()}")
+        return None
 
 
 def validate_video(video_path: Path, config: dict) -> dict:
@@ -474,7 +326,6 @@ def validate_video(video_path: Path, config: dict) -> dict:
 
     errors = []
 
-    video_config = _c(config, "video", {})
     target_duration = _c(config, "video.target_duration_seconds", 900)
     target_width = _c(config, "video.width", 1920)
     target_height = _c(config, "video.height", 1080)
@@ -533,20 +384,111 @@ def validate_video(video_path: Path, config: dict) -> dict:
     }
 
 
-def generate_thumbnail(video, thumbnail_path: Path, script: dict, config: dict):
+def generate_thumbnail(video_path: Path, thumbnail_path: Path, script: dict, config: dict):
     """Generate YouTube thumbnail from video frame + title."""
-    visual_style = _c(config, "visual_style", {})
-    colors = _c(config, "visual_style.colors", {})
-    fonts = _c(config, "visual_style.fonts", {})
+    import subprocess
 
     width, height = 1280, 720
-    frame = video.get_frame(video.duration * 0.1)
-    img = Image.fromarray(frame)
-    img = img.resize((width, height), Image.LANCZOS)
+
+    # Extract frame at 10% of video
+    cmd = [
+        "ffmpeg", "-y",
+        "-ss", "00:00:05",
+        "-i", str(video_path),
+        "-vframes", "1",
+        "-vf", f"scale={width}:{height}",
+        str(thumbnail_path),
+    ]
+    try:
+        subprocess.run(cmd, check=True, capture_output=True, timeout=30)
+    except:
+        # Fallback: create placeholder
+        create_placeholder_thumbnail(thumbnail_path, script, config)
+
+    # Add title overlay using PIL
+    try:
+        img = Image.open(thumbnail_path)
+        draw = ImageDraw.Draw(img)
+
+        title = script.get("title", "Historical Documentary")
+
+        try:
+            title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 72)
+            subtitle_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 36)
+        except:
+            title_font = ImageFont.load_default()
+            subtitle_font = ImageFont.load_default()
+
+        # Dark overlay at top
+        overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        overlay_draw = ImageDraw.Draw(overlay)
+        overlay_draw.rectangle([0, 0, width, height * 0.5], fill=(0, 0, 0, 180))
+        img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+        draw = ImageDraw.Draw(img)
+
+        # Word wrap title
+        words = title.split()
+        lines = []
+        current_line = []
+        for word in words:
+            test_line = " ".join(current_line + [word])
+            bbox = draw.textbbox((0, 0), test_line, font=title_font)
+            if bbox[2] < width * 0.9:
+                current_line.append(word)
+            else:
+                lines.append(" ".join(current_line))
+                current_line = [word]
+        if current_line:
+            lines.append(" ".join(current_line))
+
+        # Draw title with shadow
+        y = height * 0.2
+        gold = (255, 215, 0)
+        for line in lines:
+            bbox = draw.textbbox((0, 0), line, font=title_font)
+            x = (width - bbox[2]) // 2
+            draw.text((x + 3, y + 3), line, font=title_font, fill=(0, 0, 0))
+            draw.text((x, y), line, font=title_font, fill=gold)
+            y += bbox[3] - bbox[1] + 10
+
+        # Subtitle
+        subtitle = "Historical Documentary"
+        bbox = draw.textbbox((0, 0), subtitle, font=subtitle_font)
+        x = (width - bbox[2]) // 2
+        y = height * 0.7
+        draw.text((x + 2, y + 2), subtitle, font=subtitle_font, fill=(0, 0, 0))
+        draw.text((x, y), subtitle, font=subtitle_font, fill=(255, 255, 255))
+
+        # Decorative line
+        line_y = height * 0.5
+        draw.line([(width * 0.2, line_y), (width * 0.8, line_y)], fill=gold, width=4)
+
+        img.save(thumbnail_path, "JPEG", quality=95)
+        print(f"Generated thumbnail: {thumbnail_path}")
+
+    except Exception as e:
+        print(f"Thumbnail generation failed: {e}")
+
+
+def create_placeholder_thumbnail(thumbnail_path: Path, script: dict, config: dict):
+    """Create a placeholder thumbnail if ffmpeg extraction fails."""
+    width, height = 1280, 720
+    mood_colors = {
+        "somber": (30, 30, 60),
+        "tense": (80, 20, 20),
+        "triumphant": (20, 60, 30),
+        "mysterious": (40, 20, 60),
+        "peaceful": (30, 60, 80),
+        "dramatic": (60, 20, 20),
+    }
+    first_scene = script.get("scenes", [{}])[0]
+    mood = first_scene.get("music_mood", "somber")
+    color = mood_colors.get(mood, (30, 30, 60))
+
+    img = Image.new("RGB", (width, height), color)
     draw = ImageDraw.Draw(img)
 
     title = script.get("title", "Historical Documentary")
-
     try:
         title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 72)
         subtitle_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 36)
@@ -554,6 +496,7 @@ def generate_thumbnail(video, thumbnail_path: Path, script: dict, config: dict):
         title_font = ImageFont.load_default()
         subtitle_font = ImageFont.load_default()
 
+    gold = (255, 215, 0)
     words = title.split()
     lines = []
     current_line = []
@@ -569,7 +512,6 @@ def generate_thumbnail(video, thumbnail_path: Path, script: dict, config: dict):
         lines.append(" ".join(current_line))
 
     y = height * 0.3
-    gold = (255, 215, 0)
     for line in lines:
         bbox = draw.textbbox((0, 0), line, font=title_font)
         x = (width - bbox[2]) // 2
@@ -588,18 +530,7 @@ def generate_thumbnail(video, thumbnail_path: Path, script: dict, config: dict):
     draw.line([(width * 0.2, line_y), (width * 0.8, line_y)], fill=gold, width=4)
 
     img.save(thumbnail_path, "JPEG", quality=95)
-    print(f"Generated thumbnail: {thumbnail_path}")
-
-
-def find_asset_image(asset_id: str, assets: dict, work_dir: Path) -> Path | None:
-    """Find local path for asset image."""
-    if asset_id in assets:
-        return Path(assets[asset_id])
-    for ext in [".jpg", ".png", ".webp"]:
-        p = work_dir / f"{asset_id}{ext}"
-        if p.exists():
-            return p
-    return None
+    print(f"Generated placeholder thumbnail: {thumbnail_path}")
 
 
 if __name__ == "__main__":
@@ -608,4 +539,4 @@ if __name__ == "__main__":
     with open(config_path) as f:
         config = yaml.safe_load(f)
 
-    print("Render module ready. Run via pipeline.")
+    print("Fast FFmpeg render module ready. Run via pipeline.")

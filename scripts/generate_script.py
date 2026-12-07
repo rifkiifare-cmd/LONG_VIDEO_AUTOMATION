@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Script Generation for LONG_VIDEO_AUTOMATION.
-Uses Gemini (or Groq) to generate 2200-word documentary scripts with 60-90 scenes.
+Uses Google Gemini 3 Flash via google-genai SDK to generate 2200-word documentary scripts with 60-90 scenes.
 """
 from __future__ import annotations
 import json
@@ -28,7 +28,7 @@ def generate_script(video, config, state_manager):
     # Build research context for LLM
     research_context = build_research_context(research)
 
-    # Generate script via LLM
+    # Generate script via LLM (Gemini 3 Flash)
     script_json = call_llm_for_script(research_context, config)
 
     if not script_json:
@@ -84,9 +84,8 @@ def build_research_context(research: dict) -> str:
 
 
 def call_llm_for_script(research_context: str, config) -> dict | None:
-    """Call LLM (Gemini or Groq) to generate script."""
+    """Call Google Gemini 3 Flash API via google-genai SDK."""
     provider = getattr(config.llm, "provider", "gemini")
-    model = getattr(config.llm, "model", "gemini-1.5-flash")
     temperature = getattr(config.llm, "temperature", 0.7)
     max_tokens = getattr(config.llm, "max_tokens", 4000)
     system_prompt = load_system_prompt(config)
@@ -108,17 +107,15 @@ REQUIREMENTS:
 
 Return ONLY the JSON object, no markdown formatting."""
 
-    if provider == "gemini":
-        return call_gemini(system_prompt, user_prompt, model, temperature, max_tokens)
-    elif provider == "groq":
-        return call_groq(system_prompt, user_prompt, model, temperature, max_tokens)
-    else:
-        print(f"Unknown LLM provider: {provider}", file=sys.stderr)
+    if provider != "gemini":
+        print(f"Only 'gemini' provider supported, got: {provider}", file=sys.stderr)
         return None
 
+    return call_gemini_3_flash(system_prompt, user_prompt, temperature, max_tokens)
 
-def call_gemini(system_prompt: str, user_prompt: str, model: str, temperature: float, max_tokens: int) -> dict | None:
-    """Call Google Gemini API using new GenAI SDK (google-genai)."""
+
+def call_gemini_3_flash(system_prompt: str, user_prompt: str, temperature: float, max_tokens: int) -> dict | None:
+    """Call Google Gemini 3 Flash API via google-genai SDK with dynamic model selection."""
     try:
         from google import genai
         from google.genai import types
@@ -130,8 +127,35 @@ def call_gemini(system_prompt: str, user_prompt: str, model: str, temperature: f
 
         client = genai.Client(api_key=api_key)
 
+        # Dynamically pick the latest available flash model
+        flash_models = []
+        try:
+            for model in client.models.list():
+                if "flash" in model.name.lower() and "3" in model.name:
+                    flash_models.append(model.name)
+        except Exception:
+            pass
+
+        # Prefer gemini-3-flash-preview, fallback to any flash-3 model
+        preferred_models = [
+            "gemini-3-flash-preview",
+            "gemini-3-flash",
+        ]
+        model_name = None
+        for m in preferred_models:
+            if m in flash_models:
+                model_name = m
+                break
+        if not model_name and flash_models:
+            model_name = flash_models[0]
+        if not model_name:
+            # Final fallback
+            model_name = "gemini-3-flash-preview"
+
+        print(f"Using Gemini model: {model_name}")
+
         response = client.models.generate_content(
-            model=model,
+            model=model_name,
             contents=user_prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
@@ -146,171 +170,16 @@ def call_gemini(system_prompt: str, user_prompt: str, model: str, temperature: f
         return None
 
     except Exception as e:
-        print(f"Gemini API error: {e}", file=sys.stderr)
+        print(f"Gemini 3 Flash API error: {e}", file=sys.stderr)
         return None
 
 
-def call_groq(system_prompt: str, user_prompt: str, model: str, temperature: float, max_tokens: int) -> dict | None:
-    """Call Groq API."""
-    try:
-        from groq import Groq
-
-        api_key = os.environ.get("GROQ_API_KEY")
-        if not api_key:
-            print("ERROR: GROQ_API_KEY not set", file=sys.stderr)
-            return None
-
-        client = Groq(api_key=api_key)
-
-        response = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            temperature=temperature,
-            max_tokens=max_tokens,
-            response_format={"type": "json_object"},
-        )
-
-        content = response.choices[0].message.content
-        if content:
-            return json.loads(content)
-        return None
-
-    except Exception as e:
-        print(f"Groq API error: {e}", file=sys.stderr)
-        return None
-
-
-def generate_mock_script(research_context: str, config) -> dict:
-    """Generate a mock script for testing when LLM is unavailable."""
-    # Extract topic from research context
-    topic_line = [line for line in research_context.split('\n') if line.startswith('TOPIC:')]
-    topic = topic_line[0].replace('TOPIC:', '').strip() if topic_line else "Historical Event"
-
-    year_line = [line for line in research_context.split('\n') if line.startswith('YEAR:')]
-    year = year_line[0].replace('YEAR:', '').strip() if year_line else "Unknown"
-
-    # Create 75 scenes for 15-minute video (12 seconds per scene)
-    scenes = []
-    scene_duration = 12.0  # seconds per scene
-    current_time = 0.0
-
-    visual_types = ["title_card", "ken_burns", "animated_map", "timeline", "data_chart", "diagram", "text_quote"]
-    transitions = ["cross_dissolve", "ink_wipe", "map_route", "cut"]
-    moods = ["somber", "tense", "triumphant", "mysterious", "peaceful", "dramatic"]
-
-    # Generate narration segments based on research
-    raw_text = ""
-    for line in research_context.split('\n'):
-        if line.startswith('RAW TEXT:'):
-            raw_text = research_context.split('RAW TEXT:')[1].split('\n\n')[0].strip()
-            break
-
-    # Split into sentences for scenes
-    import re
-    sentences = re.split(r'[.!?]+', raw_text) if raw_text else [f"In {year}, {topic}."]
-    sentences = [s.strip() for s in sentences if s.strip()]
-
-    for i in range(75):
-        scene_id = i + 1
-        start_time = current_time
-        end_time = current_time + scene_duration
-
-        # Cycle through visual types
-        visual_type = visual_types[i % len(visual_types)]
-        transition = transitions[i % len(transitions)]
-        mood = moods[i % len(moods)]
-
-        # Get narration for this scene
-        narration_idx = i % len(sentences)
-        narration = sentences[narration_idx] if sentences else f"Scene {scene_id} of the documentary about {topic}."
-        if i % 5 == 0:
-            narration += " [PAUSE]"
-        elif i % 7 == 0:
-            narration += " [BEAT]"
-
-        visual_prompt = f"Historical visualization for {topic}, scene {scene_id}"
-        if visual_type == "animated_map":
-            visual_prompt = f"Animated map showing locations related to {topic}"
-        elif visual_type == "timeline":
-            visual_prompt = f"Timeline of events for {topic}"
-        elif visual_type == "data_chart":
-            visual_prompt = f"Data chart related to {topic}"
-        elif visual_type == "text_quote":
-            visual_prompt = f"Quote from historical sources about {topic}"
-
-        scenes.append({
-            "scene_id": scene_id,
-            "start_time": round(start_time, 1),
-            "end_time": round(end_time, 1),
-            "narration": narration,
-            "visual_type": visual_type,
-            "visual_prompt": visual_prompt,
-            "transition": transition,
-            "music_mood": mood,
-            "subtitle_text": narration.replace("[PAUSE]", "").replace("[BEAT]", "").strip(),
-            "asset_ids": [] if visual_type != "ken_burns" else [f"hist_{i:02d}"],
-            "sfx": ["page_turn"] if transition == "ink_wipe" else []
-        })
-
-        current_time = end_time
-
-    total_duration = sum(s["end_time"] - s["start_time"] for s in scenes)
-    word_count = sum(len(s["narration"].split()) for s in scenes)
-
-    return {
-        "title": f"{topic} - Historical Documentary",
-        "description": f"A 15-minute documentary exploring {topic} ({year}).",
-        "estimated_duration_seconds": round(total_duration),
-        "word_count": word_count,
-        "scenes": scenes,
-        "tags": ["history", "documentary", topic.lower().split()[0], str(year)],
-        "sources": ["Wikipedia", "Historical records"]
-    }
-
-
-def call_llm_for_script(research_context: str, config) -> dict | None:
-    """Call LLM (Gemini or Groq) to generate script."""
-    provider = getattr(config.llm, "provider", "gemini")
-    model = getattr(config.llm, "model", "gemini-1.5-flash")
-    temperature = getattr(config.llm, "temperature", 0.7)
-    max_tokens = getattr(config.llm, "max_tokens", 4000)
-    system_prompt = load_system_prompt(config)
-
-    user_prompt = f"""Generate a documentary script for the following historical topic.
-
-RESEARCH CONTEXT:
-{research_context}
-
-REQUIREMENTS:
-- ~2,200 words total narration
-- 60-90 scenes (visual changes every 10-15 seconds)
-- 15-minute target duration (900 seconds)
-- Output MUST be valid JSON matching the exact schema in system prompt
-- Every factual claim must be traceable to research context
-- No invented quotes, dialogue, or specific numbers not in research
-- Use present tense narration where possible
-- Include [PAUSE] and [BEAT] pacing cues
-
-Return ONLY the JSON object, no markdown formatting."""
-
-    # Try LLM first
-    if provider == "gemini":
-        result = call_gemini(system_prompt, user_prompt, model, temperature, max_tokens)
-    elif provider == "groq":
-        result = call_groq(system_prompt, user_prompt, model, temperature, max_tokens)
-    else:
-        print(f"Unknown LLM provider: {provider}", file=sys.stderr)
-        result = None
-
-    # Fallback to mock script if LLM fails
-    if result is None:
-        print("WARNING: LLM generation failed, using mock script for testing")
-        return generate_mock_script(research_context, config)
-
-    return result
+def load_system_prompt(config) -> str:
+    prompt_path = Path(getattr(config.llm, "system_prompt_file", "config/prompts/script_generation.txt"))
+    if prompt_path.exists():
+        with open(prompt_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return ""
 
 
 def validate_script(script: dict, config) -> dict:
@@ -414,3 +283,4 @@ if __name__ == "__main__":
         print(f"\nValidation: {validation}")
     else:
         print("Script generation failed")
+        sys.exit(1)
