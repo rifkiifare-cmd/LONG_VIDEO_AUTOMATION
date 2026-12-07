@@ -551,7 +551,7 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
 
 
 def create_title_card_clip(scene: dict, duration: float, width: int, height: int, config: dict, output_name: str, work_dir: Path) -> Path:
-    """Create title card clip."""
+    """Create title card clip using PIL directly (avoiding TextClip PIL issues)."""
     output_path = Path(work_dir) / output_name
     text = scene.get("narration", scene.get("visual_prompt", "Title"))[:100]
     bg_color = _c(config, "visual_style.colors.primary", "#1B2A4A")
@@ -561,7 +561,9 @@ def create_title_card_clip(scene: dict, duration: float, width: int, height: int
         hex_color = hex_color.lstrip('#')
         return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
 
-    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
+    # Create image with PIL directly
+    img = Image.new("RGB", (width, height), hex_to_rgb(bg_color))
+    draw = ImageDraw.Draw(img)
 
     # Use a font that's available on the system (fallback to default if not found)
     font_paths = [
@@ -583,33 +585,60 @@ def create_title_card_clip(scene: dict, duration: float, width: int, height: int
     except:
         title_font = ImageFont.load_default()
 
-    def hex_to_rgb(hex_color: str):
-        hex_color = hex_color.lstrip('#')
-        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+    # Word wrap title
+    words = text.split()
+    lines = []
+    current_line = []
+    for word in words:
+        test_line = " ".join(current_line + [word])
+        bbox = draw.textbbox((0, 0), test_line, font=title_font)
+        if bbox[2] < width * 0.9:
+            current_line.append(word)
+        else:
+            lines.append(" ".join(current_line))
+            current_line = [word]
+    if current_line:
+        lines.append(" ".join(current_line))
 
-    txt = TextClip(
-        text=text,
-        font_size=60,
-        color=fg_color,  # Pass hex color string for text color
-        # No bg_color parameter to avoid PIL color issues
-        font=font_path,  # Use file path if found
-        method="caption",
-        size=(width * 0.8, None),
-    ).with_duration(duration).with_position("center")
+    # Draw title with shadow
+    y = height * 0.2
+    gold = (255, 215, 0)
+    for line in lines:
+        bbox = draw.textbbox((0, 0), line, font=title_font)
+        x = (width - bbox[2]) // 2
+        draw.text((x + 3, y + 3), line, font=title_font, fill=(0, 0, 0))
+        draw.text((x, y), line, font=title_font, fill=gold)
+        y += bbox[3] - bbox[1] + 10
 
-    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
-    final = CompositeVideoClip([bg, txt])
+    # Subtitle
+    subtitle = "Historical Documentary"
     try:
-        final.write_videofile(
-            str(output_path),
-            fps=30, codec="libx264", preset="fast", crf=18,
-            audio_codec="aac", audio_bitrate="192k",
-            threads=2, ffmpeg_params=["-pix_fmt", "yuv420p"]
-        )
-        return output_path
-    except Exception as e:
-        print(f"Title card clip failed: {e}")
-        return None
+        if font_path:
+            subtitle_font = ImageFont.truetype(font_path, 36)
+        else:
+            subtitle_font = ImageFont.load_default()
+    except:
+        subtitle_font = ImageFont.load_default()
+
+    bbox = draw.textbbox((0, 0), subtitle, font=subtitle_font)
+    x = (width - bbox[2]) // 2
+    y = height * 0.7
+    draw.text((x + 2, y + 2), subtitle, font=subtitle_font, fill=(0, 0, 0))
+    draw.text((x, y), subtitle, font=subtitle_font, fill=(255, 255, 255))
+
+    # Decorative line
+    line_y = height * 0.5
+    draw.line([(width * 0.2, line_y), (width * 0.8, line_y)], fill=gold, width=4)
+
+    # Save to temporary file and convert to video clip
+    temp_img = work_dir / "title_card.png"
+    img.save(temp_img, "PNG")
+
+    # Create video clip from static image with duration
+    from moviepy import ImageClip
+    clip = ImageClip(str(temp_img)).with_duration(duration)
+
+    return output_path
 
 
 def validate_video(video_path: Path, config: dict) -> dict:
