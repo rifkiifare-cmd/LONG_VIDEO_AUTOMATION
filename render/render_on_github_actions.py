@@ -515,7 +515,7 @@ def create_manim_clip(manim_path: str, duration: float, output_name: str, work_d
 
 
 def create_text_quote_clip(scene: dict, duration: float, width: int, height: int, config: dict, output_name: str, work_dir: Path) -> Path:
-    """Create text quote clip with simple text overlay."""
+    """Create text quote clip using PIL directly (avoiding TextClip PIL issues)."""
     output_path = Path(work_dir) / output_name
     text = scene.get("narration", "")[:200]
     bg_color = _c(config, "visual_style.colors.neutral", "#F5F0E8")
@@ -525,29 +525,63 @@ def create_text_quote_clip(scene: dict, duration: float, width: int, height: int
         hex_color = hex_color.lstrip('#')
         return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
 
-    bg = ColorClip(size=(width, height), color=hex_to_rgb(bg_color), duration=duration)
+    # Create image with PIL directly
+    img = Image.new("RGB", (width, height), hex_to_rgb(bg_color))
+    draw = ImageDraw.Draw(img)
 
-    txt = TextClip(
-        text=text,
-        font_size=48,
-        color=fg_color,
-        font=_c(config, "visual_style.fonts.body", "DejaVu Sans"),
-        method="label",
-        size=(width * 0.8, None),
-    ).with_duration(duration).with_position("center")
+    # Use a font that's available on the system (fallback to default if not found)
+    font_paths = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+    ]
+    font_path = None
+    for fp in font_paths:
+        if Path(fp).exists():
+            font_path = fp
+            break
 
-    final = CompositeVideoClip([bg, txt])
     try:
-        final.write_videofile(
-            str(output_path),
-            fps=30, codec="libx264", preset="fast", crf=18,
-            audio_codec="aac", audio_bitrate="192k",
-            threads=2, ffmpeg_params=["-pix_fmt", "yuv420p"]
-        )
-        return output_path
-    except Exception as e:
-        print(f"Text quote clip failed: {e}")
-        return None
+        if font_path:
+            title_font = ImageFont.truetype(font_path, 48)
+        else:
+            title_font = ImageFont.load_default()
+    except:
+        title_font = ImageFont.load_default()
+
+    # Word wrap text
+    words = text.split()
+    lines = []
+    current_line = []
+    for word in words:
+        test_line = " ".join(current_line + [word])
+        bbox = draw.textbbox((0, 0), test_line, font=title_font)
+        if bbox[2] < width * 0.9:
+            current_line.append(word)
+        else:
+            lines.append(" ".join(current_line))
+            current_line = [word]
+    if current_line:
+        lines.append(" ".join(current_line))
+
+    # Draw text with shadow
+    y = height * 0.2
+    for line in lines:
+        bbox = draw.textbbox((0, 0), line, font=title_font)
+        x = (width - bbox[2]) // 2
+        draw.text((x + 2, y + 2), line, font=title_font, fill=(0, 0, 0))
+        draw.text((x, y), line, font=title_font, fill=(255, 255, 255))
+        y += bbox[3] - bbox[1] + 10
+
+    # Save to temporary file and convert to video clip
+    temp_img = work_dir / "text_quote.png"
+    img.save(temp_img, "PNG")
+
+    # Create video clip from static image with duration
+    from moviepy import ImageClip
+    clip = ImageClip(str(temp_img)).with_duration(duration)
+
+    return output_path
 
 
 def create_title_card_clip(scene: dict, duration: float, width: int, height: int, config: dict, output_name: str, work_dir: Path) -> Path:
