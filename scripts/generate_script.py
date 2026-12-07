@@ -326,6 +326,12 @@ def validate_script(script: dict, config) -> dict:
     errors = []
     warnings = []
 
+    # Accept both "segments" (new) and "scenes" (legacy) field names
+    segments = script.get("segments") or script.get("scenes", [])
+    if "scenes" in script and "segments" not in script:
+        warnings.append("Using legacy 'scenes' field; prefer 'segments'")
+        script["segments"] = script["scenes"]
+
     # Required fields (updated for new schema)
     required = ["title", "description", "estimated_duration_seconds", "word_count", "segments", "tags", "sources"]
     for field in required:
@@ -342,7 +348,6 @@ def validate_script(script: dict, config) -> dict:
         warnings.append(f"Word count {word_count} differs from target {target_words} by >400")
 
     # Segment count check (25-30 segments)
-    segments = script.get("segments", [])
     segment_count = len(segments)
     if segment_count < 20 or segment_count > 35:
         warnings.append(f"Segment count {segment_count} outside 20-35 range")
