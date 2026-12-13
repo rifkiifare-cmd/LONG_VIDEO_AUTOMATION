@@ -8,7 +8,7 @@
       "tags": [],
       "state": "generating_assets",
       "created_at": "2026-12-07T07:12:20.881136+00:00",
-      "updated_at": "2026-12-13T17:03:16.621873+00:00",
+      "updated_at": "2026-12-13T20:51:19.361325+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -29,37 +29,9 @@
         ],
         "score": 1.0,
         "topic_hash": "156dce4eb63135b3",
-        "entities": [
-          {
-            "label": "Imperial Japanese Navy",
-            "description": "The navy of the Empire of Japan, responsible for planning and executing the surprise attack.",
-            "type": "Organization"
-          },
-          {
-            "label": "United States Pacific Fleet",
-            "description": "The fleet of the United States Navy targeted during the attack at Pearl Harbor.",
-            "type": "Organization"
-          },
-          {
-            "label": "Pearl Harbor",
-            "description": "A U.S. naval base near Honolulu, Hawaii, and the site of the surprise attack.",
-            "type": "Location"
-          },
-          {
-            "label": "Franklin D. Roosevelt",
-            "description": "President of the United States who declared war on Japan following the attack.",
-            "type": "Person"
-          },
-          {
-            "label": "Isoroku Yamamoto",
-            "description": "Admiral of the Imperial Japanese Navy who planned the attack on Pearl Harbor.",
-            "type": "Person"
-          }
-        ],
+        "entities": [],
         "visual_assets": [],
-        "citations": [
-          "Gemini deep research"
-        ],
+        "citations": [],
         "deep_research_done": true,
         "timeline": [
           {
@@ -81,328 +53,327 @@
       },
       "script": {
         "title": "Day of Infamy: The Attack on Pearl Harbor 1941",
-        "description": "Witness the fateful morning of December 7, 1941, when the Imperial Japanese Navy launched a surprise assault on the United States Pacific Fleet at Pearl Harbor, Hawaii.",
+        "description": "Examine the dramatic surprise attack by the Imperial Japanese Navy on the United States Pacific Fleet at Pearl Harbor, Hawaii, which plunged the nation into World War II.",
         "estimated_duration_seconds": 600.0,
-        "word_count": 1500,
+        "word_count": 1505,
         "segments": [
           {
             "segment_id": 1,
             "start_time": 0.0,
             "end_time": 24.0,
-            "narration": "December 7, 1941. A tranquil Sunday morning unfolds over the tropical waters of Oahu, Hawaii. [PAUSE] Across the peaceful landscape of Naval Station Pearl Harbor, thousands of American sailors and marines sleep or prepare for morning colors. [BEAT] No one suspects that the tranquility of this paradise is about to shatter in an unprecedented moment of modern warfare.",
-            "visual_type": "title_card",
-            "visual_prompt": "Cinematic dark title card reading Day of Infamy Pearl Harbor 1941 with vintage military film grain overlay",
-            "wikimedia_query": "Pearl Harbor aerial view 1941",
-            "transition": "fade",
+            "narration": "December 7th, 1941. Early morning tranquility blankets the tropical waters of Oahu. [PAUSE] United States Pacific Fleet battleships rest calmly at their moorings along Battleship Row. [BEAT] No one on shore anticipates the storm gathering silently on the horizon. [PAUSE] The Imperial Japanese Navy approaches undetected across the vast, grey expanse of the Pacific Ocean, carrying a fleet of carrier-based aircraft.",
+            "visual_type": "ken_burns",
+            "visual_prompt": "Pearl Harbor battleship row peaceful morning aerial view historic photography style",
+            "wikimedia_query": "Pearl Harbor Battleship Row 1941",
+            "transition": "cross_dissolve",
             "music_mood": "mysterious",
-            "subtitle_text": "December 7, 1941. A tranquil Sunday morning unfolds over the tropical waters of Oahu, Hawaii. Across the peaceful landscape of Naval Station Pearl Harbor, thousands of American sailors and marines sleep or prepare for morning colors. No one suspects that the tranquility of this paradise is about to shatter in an unprecedented moment of modern warfare."
+            "subtitle_text": "December 7th, 1941. Early morning tranquility blankets the tropical waters of Oahu. United States Pacific Fleet battleships rest calmly at their moorings along Battleship Row. No one on shore anticipates the storm gathering silently on the horizon. The Imperial Japanese Navy approaches undetected across the vast, grey expanse of the Pacific Ocean, carrying a fleet of carrier-based aircraft."
           },
           {
             "segment_id": 2,
             "start_time": 24.0,
             "end_time": 48.0,
-            "narration": "Deep within the operational planning rooms of the Empire of Japan, a complex strategy takes shape. [PAUSE] Admiral Isoroku Yamamoto conceives and directs the audacious strike against the United States Pacific Fleet. [BEAT] The Imperial Japanese Navy prepares its carrier strike force to sail across thousands of miles of open ocean completely undetected.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Portrait of Admiral Isoroku Yamamoto in Imperial Japanese Navy uniform with stern expression, historical photograph",
-            "wikimedia_query": "Isoroku Yamamoto portrait",
-            "transition": "cross_dissolve",
+            "narration": "For months, escalating tensions between Tokyo and Washington have pushed both empires toward the brink. [PAUSE] Japan seeks dominance in the Eastern Hemisphere to secure vital resources. [BEAT] The United States Pacific Fleet stands as the primary obstacle to imperial expansion. [PAUSE] Strategists in Tokyo plan a bold, preemptive strike to cripple American naval power in a single devastating blow.",
+            "visual_type": "map",
+            "visual_prompt": "Pacific Ocean tactical map showing naval routes from Japan to Hawaii",
+            "wikimedia_query": "Pacific Ocean map 1941",
+            "transition": "map_route",
             "music_mood": "tense",
-            "subtitle_text": "Deep within the operational planning rooms of the Empire of Japan, a complex strategy takes shape. Admiral Isoroku Yamamoto conceives and directs the audacious strike against the United States Pacific Fleet. The Imperial Japanese Navy prepares its carrier strike force to sail across thousands of miles of open ocean completely undetected."
+            "subtitle_text": "For months, escalating tensions between Tokyo and Washington have pushed both empires toward the brink. Japan seeks dominance in the Eastern Hemisphere to secure vital resources. The United States Pacific Fleet stands as the primary obstacle to imperial expansion. Strategists in Tokyo plan a bold, preemptive strike to cripple American naval power in a single devastating blow."
           },
           {
             "segment_id": 3,
             "start_time": 48.0,
             "end_time": 72.0,
-            "narration": "The primary objective sits anchored in neat rows along battleship row in Hawaii. [PAUSE] The United States Pacific Fleet represents American naval might in the Pacific theater, yet it slumbers in routine peacetime postures. [BEAT] Anti-aircraft batteries are stored, ammunition is locked away, and watchstanders rely on standard Sunday protocols.",
+            "narration": "At 7:48 local time, the first wave of Imperial Japanese aircraft descends upon the harbor. [PAUSE] Dive bombers and torpedo planes scream out of the clouds with terrifying precision. [BEAT] Defending Army and Marine air forces are caught entirely by surprise on the ground. [PAUSE] Aircraft parked wing-to-wing for sabotage protection become easy targets for strafing fighters.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Battleship Row at Pearl Harbor before the attack showing docked warships under calm skies",
-            "wikimedia_query": "Pearl Harbor Battleship Row before attack",
-            "transition": "cross_dissolve",
-            "music_mood": "somber",
-            "subtitle_text": "The primary objective sits anchored in neat rows along battleship row in Hawaii. The United States Pacific Fleet represents American naval might in the Pacific theater, yet it slumbers in routine peacetime postures. Anti-aircraft batteries are stored, ammunition is locked away, and watchstanders rely on standard Sunday protocols."
+            "visual_prompt": "Japanese aircraft attacking Pearl Harbor historic photograph",
+            "wikimedia_query": "Attack on Pearl Harbor Japanese planes",
+            "transition": "cut",
+            "music_mood": "dramatic",
+            "subtitle_text": "At 7:48 local time, the first wave of Imperial Japanese aircraft descends upon the harbor. Dive bombers and torpedo planes scream out of the clouds with terrifying precision. Defending Army and Marine air forces are caught entirely by surprise on the ground. Aircraft parked wing-to-wing for sabotage protection become easy targets for strafing fighters."
           },
           {
             "segment_id": 4,
             "start_time": 72.0,
             "end_time": 96.0,
-            "narration": "Out of the morning clouds, the first wave of Japanese carrier-borne aircraft descends upon the harbor. [PAUSE] Torpedo bombers, dive bombers, and fighters scream down from the sky with deadly precision. [BEAT] The defending United States Army Air Forces and Marine air forces are caught entirely by surprise on the ground.",
-            "visual_type": "map",
-            "visual_prompt": "Tactical map showing Japanese aircraft attack vectors approaching Oahu and Pearl Harbor in 1941",
-            "wikimedia_query": "Pearl Harbor attack map 1941",
-            "transition": "map_route",
-            "music_mood": "dramatic",
-            "subtitle_text": "Out of the morning clouds, the first wave of Japanese carrier-borne aircraft descends upon the harbor. Torpedo bombers, dive bombers, and fighters scream down from the sky with deadly precision. The defending United States Army Air Forces and Marine air forces are caught entirely by surprise on the ground."
+            "narration": "Torpedoes streak through the shallow waters toward the mighty vessels of the United States Pacific Fleet. [PAUSE] Explosions rock the tranquil Sunday morning as iron hulls are torn apart. [BEAT] Sailors scramble to general quarters amidst blinding smoke and roaring flames. [PAUSE] The battleship USS Arizona suffers a catastrophic magazine explosion, sealing the fate of hundreds aboard.",
+            "visual_type": "ken_burns",
+            "visual_prompt": "USS Arizona exploding at Pearl Harbor smoke and fire",
+            "wikimedia_query": "USS Arizona explosion Pearl Harbor",
+            "transition": "cross_dissolve",
+            "music_mood": "somber",
+            "subtitle_text": "Torpedoes streak through the shallow waters toward the mighty vessels of the United States Pacific Fleet. Explosions rock the tranquil Sunday morning as iron hulls are torn apart. Sailors scramble to general quarters amidst blinding smoke and roaring flames. The battleship USS Arizona suffers a catastrophic magazine explosion, sealing the fate of hundreds aboard."
           },
           {
             "segment_id": 5,
             "start_time": 96.0,
             "end_time": 120.0,
-            "narration": "Explosions rip through the quiet air as torpedoes find their marks on capital ships. [PAUSE] Thick black smoke billows from burning vessels, obscuring the morning sun and turning day into night over Oahu. [BEAT] Sailors rush to general quarters stations, fighting desperately against raging fires and incoming ordnance.",
+            "narration": "Naval Station Pearl Harbor transforms into a scene of unimaginable chaos and destruction. [PAUSE] Firefighters and medical personnel rush into the inferno to rescue trapped survivors. [BEAT] Anti-artillery batteries roar back into action, firing blindly into the smoke-filled skies. [PAUSE] Yet the overwhelming aerial assault continues unabated as the second wave arrives to press the advantage.",
             "visual_type": "ken_burns",
-            "visual_prompt": "USS Arizona burning heavily and exploding at Pearl Harbor with thick black smoke billowing into the sky",
-            "wikimedia_query": "Attack on Pearl Harbor USS Arizona explosion",
+            "visual_prompt": "Pearl Harbor naval station fires and smoke billowing historic photo",
+            "wikimedia_query": "Naval Station Pearl Harbor damage 1941",
             "transition": "cut",
             "music_mood": "dramatic",
-            "subtitle_text": "Explosions rip through the quiet air as torpedoes find their marks on capital ships. Thick black smoke billows from burning vessels, obscuring the morning sun and turning day into night over Oahu. Sailors rush to general quarters stations, fighting desperately against raging fires and incoming ordnance."
+            "subtitle_text": "Naval Station Pearl Harbor transforms into a scene of unimaginable chaos and destruction. Firefighters and medical personnel rush into the inferno to rescue trapped survivors. Anti-artillery batteries roar back into action, firing blindly into the smoke-filled skies. Yet the overwhelming aerial assault continues unabated as the second wave arrives to press the advantage."
           },
           {
             "segment_id": 6,
             "start_time": 120.0,
             "end_time": 144.0,
-            "narration": "Airfields across the island face devastating strafing runs from nimble Zero fighters. [PAUSE] The United States Army Air Forces watch helplessly as their parked aircraft burn in fiery rows before ever taking flight. [BEAT] The coordinated assault leaves destruction in its wake across every major military installation.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Destroyed US aircraft burning on the tarmac at a Hawaiian airfield during the Pearl Harbor attack",
-            "wikimedia_query": "Hickam Field burning Pearl Harbor 1941",
-            "transition": "cross_dissolve",
+            "narration": "The sudden raid achieves its tactical objective of striking the United States Pacific Fleet. [PAUSE] Alongside these devastating actions, Japan launches near-simultaneous assaults on Eastern Hemisphere targets. [BEAT] Military outposts across the Pacific and Southeast Asia reel from coordinated offensives. [PAUSE] The geopolitical landscape of the entire world shifts irrevocably in a matter of hours.",
+            "visual_type": "map",
+            "visual_prompt": "World map highlighting Pacific and Eastern Hemisphere conflict zones 1941",
+            "wikimedia_query": "World War II Asia-Pacific theater map",
+            "transition": "map_route",
             "music_mood": "tense",
-            "subtitle_text": "Airfields across the island face devastating strafing runs from nimble Zero fighters. The United States Army Air Forces watch helplessly as their parked aircraft burn in fiery rows before ever taking flight. The coordinated assault leaves destruction in its wake across every major military installation."
+            "subtitle_text": "The sudden raid achieves its tactical objective of striking the United States Pacific Fleet. Alongside these devastating actions, Japan launches near-simultaneous assaults on Eastern Hemisphere targets. Military outposts across the Pacific and Southeast Asia reel from coordinated offensives. The geopolitical landscape of the entire world shifts irrevocably in a matter of hours."
           },
           {
             "segment_id": 7,
             "start_time": 144.0,
             "end_time": 168.0,
-            "narration": "As the attackers withdraw toward their carriers, the scale of the disaster becomes terrifyingly clear. [PAUSE] President Franklin D. Roosevelt prepares to address a stunned nation regarding the unprovoked act of aggression. [BEAT] The United States stands forever altered, hurtling headlong into the global conflagration of World War II.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "President Franklin D Roosevelt signing the declaration of war in Washington DC following Pearl Harbor",
-            "wikimedia_query": "Franklin D Roosevelt declaration of war Pearl Harbor",
+            "narration": "As the smoke clears over Oahu, the true cost of the surprise attack becomes grimly apparent. [PAUSE] The United States military mourns the heavy loss of life among its Army, Navy, and Marine personnel. [BEAT] Isolationism crumbles instantly in the face of unprovoked aggression. [PAUSE] The American nation steels itself to enter the global conflagration of World War II.",
+            "visual_type": "title_card",
+            "visual_prompt": "Historic newspaper headline about Pearl Harbor attack and entering World War II",
+            "wikimedia_query": "Pearl Harbor attack newspaper headline December 1941",
             "transition": "fade",
             "music_mood": "somber",
-            "subtitle_text": "As the attackers withdraw toward their carriers, the scale of the disaster becomes terrifyingly clear. President Franklin D. Roosevelt prepares to address a stunned nation regarding the unprovoked act of aggression. The United States stands forever altered, hurtling headlong into the global conflagration of World War II."
+            "subtitle_text": "As the smoke clears over Oahu, the true cost of the surprise attack becomes grimly apparent. The United States military mourns the heavy loss of life among its Army, Navy, and Marine personnel. Isolationism crumbles instantly in the face of unprovoked aggression. The American nation steels itself to enter the global conflagration of World War II."
           },
           {
             "segment_id": 8,
             "start_time": 168.0,
             "end_time": 192.0,
-            "narration": "The USS Arizona suffers a catastrophic magazine explosion following a direct hit from an armor-piercing bomb. [PAUSE] The mighty battleship erupts in a blinding flash of fire, tearing the vessel apart in seconds. [BEAT] More than one thousand sailors perish within the stricken hull, transforming the warship into an underwater tomb. [PAUSE] Oil feeds a relentless inferno that burns across the harbor surface for days.",
+            "narration": "President Franklin Roosevelt addresses a shaken American nation from the halls of Congress. [PAUSE] He declares that December seventh will live in infamy. [BEAT] Just hours after the devastating aerial assault by the Imperial Japanese Navy across Oahu, the United States Congress overwhelmingly votes to declare war. [PAUSE] A profound transformation instantly sweeps across the continent, as civilian factories retool overnight and millions of citizens mobilize to support the entire war effort.",
             "visual_type": "ken_burns",
-            "visual_prompt": "USS Arizona exploding at Pearl Harbor, thick black smoke, massive fireball, historical photograph --ar 16:9",
-            "wikimedia_query": "USS Arizona explosion Pearl Harbor 1941",
+            "visual_prompt": "Franklin D Roosevelt delivering the Infamy speech to Congress 1941, historical photography, black and white, cinematic lighting --ar 16:9",
+            "wikimedia_query": "Franklin D. Roosevelt delivering the Infamy Speech",
             "transition": "cross_dissolve",
             "music_mood": "dramatic",
-            "subtitle_text": "The USS Arizona suffers a catastrophic magazine explosion following a direct hit from an armor-piercing bomb. The mighty battleship erupts in a blinding flash of fire, tearing the vessel apart in seconds. More than one thousand sailors perish within the stricken hull, transforming the warship into an underwater tomb. Oil feeds a relentless inferno that burns across the harbor surface for days."
+            "subtitle_text": "President Franklin Roosevelt addresses a shaken American nation from the halls of Congress.  He declares that December seventh will live in infamy.  Just hours after the devastating aerial assault by the Imperial Japanese Navy across Oahu, the United States Congress overwhelmingly votes to declare war.  A profound transformation instantly sweeps across the continent, as civilian factories retool overnight and millions of citizens mobilize to support the entire war effort."
           },
           {
             "segment_id": 9,
             "start_time": 192.0,
             "end_time": 216.0,
-            "narration": "Across Battleship Row, the carnage continues as wave after wave of Imperial Japanese Navy aircraft unleash unyielding destruction. [PAUSE] The USS Oklahoma rolls completely over, trapping dozens of crew members inside her flooded compartments. [BEAT] Repair ships, destroyers, and cruisers sustain heavy damage from coordinated dive bombing runs. [PAUSE] Personnel fight heroically through blinding smoke and falling debris to rescue survivors from the burning water.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "USS Oklahoma capsized at Pearl Harbor, rescue boats, thick smoke, historical photograph --ar 16:9",
-            "wikimedia_query": "USS Oklahoma capsized Pearl Harbor 1941",
-            "transition": "cross_dissolve",
+            "narration": "In the wider Pacific theater, the Imperial Japanese Navy expands its sweeping offensive operations. [PAUSE] Strategic territories fall quickly under coordinated assaults across the Eastern Hemisphere. [BEAT] Allied forces scramble to establish new defensive lines against the advancing fleet. [PAUSE] The geopolitical landscape of the entire world alters irrevocably within a matter of days.",
+            "visual_type": "map",
+            "visual_prompt": "WWII Pacific theater expansion map showing Japanese military advances in 1941, historical cartography --ar 16:9",
+            "wikimedia_query": "Pacific War theater map 1941",
+            "transition": "map_route",
             "music_mood": "tense",
-            "subtitle_text": "Across Battleship Row, the carnage continues as wave after wave of Imperial Japanese Navy aircraft unleash unyielding destruction. The USS Oklahoma rolls completely over, trapping dozens of crew members inside her flooded compartments. Repair ships, destroyers, and cruisers sustain heavy damage from coordinated dive bombing runs. Personnel fight heroically through blinding smoke and falling debris to rescue survivors from the burning water."
+            "subtitle_text": "In the wider Pacific theater, the Imperial Japanese Navy expands its sweeping offensive operations. Strategic territories fall quickly under coordinated assaults across the Eastern Hemisphere. Allied forces scramble to establish new defensive lines against the advancing fleet. The geopolitical landscape of the entire world alters irrevocably within a matter of days."
           },
           {
             "segment_id": 10,
             "start_time": 216.0,
             "end_time": 240.0,
-            "narration": "On adjacent airfields, the United States Army Air Forces struggle against overwhelming odds to mount any form of defense. [PAUSE] Mechanics and pilots push burning planes away from hangars while enemy fighters rake the runways with machine-gun fire. [BEAT] Most defending aircraft never manage to leave the ground, destroyed in neat parking rows before their engines can even ignite. [PAUSE] The tactical surprise remains total and devastating.",
+            "narration": "Back at Naval Station Pearl Harbor, salvage crews face the grueling task of recovering damaged ships. [PAUSE] Massive cranes and underwater welding teams labor tirelessly in the oil-slicked harbor. [BEAT] Several sunken vessels will eventually be raised and repaired to fight again. [PAUSE] Others remain permanent memorials to the sailors who perished on that fateful morning.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Destroyed aircraft at Wheeler Field Pearl Harbor, burned out airplanes, historical photo --ar 16:9",
-            "wikimedia_query": "Wheeler Field attack Pearl Harbor 1941",
+            "visual_prompt": "Salvage operations at Pearl Harbor naval station 1941, damaged battleships, cranes, historical photography --ar 16:9",
+            "wikimedia_query": "Pearl Harbor salvage operations 1941",
             "transition": "cross_dissolve",
             "music_mood": "somber",
-            "subtitle_text": "On adjacent airfields, the United States Army Air Forces struggle against overwhelming odds to mount any form of defense. Mechanics and pilots push burning planes away from hangars while enemy fighters rake the runways with machine-gun fire. Most defending aircraft never manage to leave the ground, destroyed in neat parking rows before their engines can even ignite. The tactical surprise remains total and devastating."
+            "subtitle_text": "Back at Naval Station Pearl Harbor, salvage crews face the grueling task of recovering damaged ships. Massive cranes and underwater welding teams labor tirelessly in the oil-slicked harbor. Several sunken vessels will eventually be raised and repaired to fight again. Others remain permanent memorials to the sailors who perished on that fateful morning."
           },
           {
             "segment_id": 11,
             "start_time": 240.0,
             "end_time": 264.0,
-            "narration": "High above the chaos, Japanese aircrews complete their assigned missions and bank toward the open ocean to rejoin their carriers. [PAUSE] Admiral Isoroku Yamamoto watches reports stream into fleet headquarters, analyzing the immediate results of the strike. [BEAT] The Imperial Japanese Navy has executed its complex plan with ruthless efficiency, catching the American Pacific Fleet completely off guard. [PAUSE] Yet important strategic fuel reserves and repair facilities remain largely intact on the base.",
-            "visual_type": "map",
-            "visual_prompt": "Strategic map showing Japanese carrier strike force approach routes and targets at Pearl Harbor --ar 16:9",
-            "wikimedia_query": "Pearl Harbor attack map 1941",
-            "transition": "map_route",
+            "narration": "The United States Army Air Forces and Marine air units rebuild their shattered squadrons in Hawaii. [PAUSE] New aircraft arrive from mainland factories to reinforce the vulnerable island defenses. [BEAT] Commanders implement rigorous patrols to prevent any repetition of the surprise aerial raid. [PAUSE] Oahu becomes an armed fortress bristling with anti-aircraft batteries and radar installations.",
+            "visual_type": "ken_burns",
+            "visual_prompt": "US Army Air Forces aircraft stationed in Hawaii following December 1941, historical photograph --ar 16:9",
+            "wikimedia_query": "US Army Air Forces World War II",
+            "transition": "cut",
             "music_mood": "tense",
-            "subtitle_text": "High above the chaos, Japanese aircrews complete their assigned missions and bank toward the open ocean to rejoin their carriers. Admiral Isoroku Yamamoto watches reports stream into fleet headquarters, analyzing the immediate results of the strike. The Imperial Japanese Navy has executed its complex plan with ruthless efficiency, catching the American Pacific Fleet completely off guard. Yet important strategic fuel reserves and repair facilities remain largely intact on the base."
+            "subtitle_text": "The United States Army Air Forces and Marine air units rebuild their shattered squadrons in Hawaii. New aircraft arrive from mainland factories to reinforce the vulnerable island defenses. Commanders implement rigorous patrols to prevent any repetition of the surprise aerial raid. Oahu becomes an armed fortress bristling with anti-aircraft batteries and radar installations."
           },
           {
             "segment_id": 12,
             "start_time": 264.0,
             "end_time": 288.0,
-            "narration": "Back in Washington, D.C., urgent communiques shatter the quiet Sunday routine of government leaders and military commanders. [PAUSE] President Franklin D. Roosevelt receives the chilling news from Pearl Harbor while at his White House desk. [BEAT] Telephones ring continuously as cabinet officials scramble to comprehend the sheer scale of the surprise assault. [PAUSE] The isolationist debate in America dissolves instantly in the face of sudden, unprovoked warfare.",
-            "visual_type": "ken_burns",
-            "visual_prompt": "Franklin D Roosevelt at his desk in the White House, historical photograph, serious expression --ar 16:9",
-            "wikimedia_query": "Franklin D. Roosevelt White House office 1941",
-            "transition": "cut",
-            "music_mood": "somber",
-            "subtitle_text": "Back in Washington, D.C., urgent communiques shatter the quiet Sunday routine of government leaders and military commanders. President Franklin D. Roosevelt receives the chilling news from Pearl Harbor while at his White House desk. Telephones ring continuously as cabinet officials scramble to comprehend the sheer scale of the surprise assault. The isolationist debate in America dissolves instantly in the face of sudden, unprovoked warfare."
+            "narration": "Strategically, the attack unifies a previously divided American public behind the war effort. [PAUSE] Isolationist sentiment evaporates overnight as citizens rally to support the military mobilization. [BEAT] Millions of men enlist in the Army, Navy, and Marine Corps to answer the national call. [PAUSE] Women step into vital manufacturing roles, fueling the vast American industrial engine.",
+            "visual_type": "text_quote",
+            "visual_prompt": "World War II American recruitment poster and industrial workers, historical graphic design --ar 16:9",
+            "wikimedia_query": "World War II recruitment posters United States",
+            "transition": "fade",
+            "music_mood": "triumphant",
+            "subtitle_text": "Strategically, the attack unifies a previously divided American public behind the war effort. Isolationist sentiment evaporates overnight as citizens rally to support the military mobilization. Millions of men enlist in the Army, Navy, and Marine Corps to answer the national call. Women step into vital manufacturing roles, fueling the vast American industrial engine."
           },
           {
             "segment_id": 13,
             "start_time": 288.0,
             "end_time": 312.0,
-            "narration": "Concurrently across the international dateline, Japanese forces execute near-simultaneous assaults on Eastern Hemisphere targets. [PAUSE] Guam, Wake Island, and the Philippines feel the devastating impact of the expanding military campaign. [BEAT] The Empire of Japan opens multiple fronts in a coordinated bid for absolute dominance across the Pacific and Asian theaters. [PAUSE] The global conflict enters a terrifying new phase of total, mechanized warfare.",
+            "narration": "The Imperial Japanese Navy achieves its tactical surprise but sets into motion an unstoppable adversary. [PAUSE] By striking the United States Pacific Fleet, Japan awakens an economic powerhouse. [BEAT] The conflict expands into a vast global war spanning multiple continents and oceans. [PAUSE] Every naval engagement from this point forward will be shaped by the legacy of Pearl Harbor.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Map of Pacific Ocean theater showing multiple Japanese military advances in December 1941 --ar 16:9",
-            "wikimedia_query": "Pacific War theater map 1941",
+            "visual_prompt": "Imperial Japanese Navy aircraft carrier underway during World War II, historical photography --ar 16:9",
+            "wikimedia_query": "Imperial Japanese Navy aircraft carrier",
             "transition": "cross_dissolve",
             "music_mood": "dramatic",
-            "subtitle_text": "Concurrently across the international dateline, Japanese forces execute near-simultaneous assaults on Eastern Hemisphere targets. Guam, Wake Island, and the Philippines feel the devastating impact of the expanding military campaign. The Empire of Japan opens multiple fronts in a coordinated bid for absolute dominance across the Pacific and Asian theaters. The global conflict enters a terrifying new phase of total, mechanized warfare."
+            "subtitle_text": "The Imperial Japanese Navy achieves its tactical surprise but sets into motion an unstoppable adversary. By striking the United States Pacific Fleet, Japan awakens an economic powerhouse. The conflict expands into a vast global war spanning multiple continents and oceans. Every naval engagement from this point forward will be shaped by the legacy of Pearl Harbor."
           },
           {
             "segment_id": 14,
             "start_time": 312.0,
             "end_time": 336.0,
-            "narration": "As night falls over Oahu, searchlights sweep across the darkened harbor amidst lingering plumes of thick smoke. [PAUSE] Salvage teams begin the agonizing work of searching for survivors trapped inside sunken steel hulls. [BEAT] The United States Pacific Fleet lies severely battered in the muddy shallows of Pearl Harbor. [PAUSE] Tomorrow, the American President will address a joint session of Congress to demand a formal declaration of war.",
-            "visual_type": "text_quote",
-            "visual_prompt": "Darkened silhouette of damaged warships at Pearl Harbor under searchlights, night scene --ar 16:9",
-            "wikimedia_query": "Pearl Harbor burning night December 7 1941",
+            "narration": "Decades later, the waters of Pearl Harbor remain a quiet sanctuary for the fallen heroes. [PAUSE] The white hull of the memorial floats directly above the sunken remains of the battleship. [BEAT] Visitors from around the world gather here to reflect on the immense human cost. [PAUSE] The events of December seventh, 1941, forever alter the course of modern history.",
+            "visual_type": "ken_burns",
+            "visual_prompt": "USS Arizona Memorial at Pearl Harbor aerial view, calm tropical waters, historical landmark --ar 16:9",
+            "wikimedia_query": "USS Arizona Memorial Pearl Harbor",
             "transition": "fade",
-            "music_mood": "somber",
-            "subtitle_text": "As night falls over Oahu, searchlights sweep across the darkened harbor amidst lingering plumes of thick smoke. Salvage teams begin the agonizing work of searching for survivors trapped inside sunken steel hulls. The United States Pacific Fleet lies severely battered in the muddy shallows of Pearl Harbor. Tomorrow, the American President will address a joint session of Congress to demand a formal declaration of war."
+            "music_mood": "peaceful",
+            "subtitle_text": "Decades later, the waters of Pearl Harbor remain a quiet sanctuary for the fallen heroes. The white hull of the memorial floats directly above the sunken remains of the battleship. Visitors from around the world gather here to reflect on the immense human cost. The events of December seventh, 1941, forever alter the course of modern history."
           },
           {
             "segment_id": 15,
             "start_time": 336.0,
             "end_time": 360.0,
-            "narration": "December eighth arrives with grim resolve across a stunned United States. [PAUSE] President Franklin D. Roosevelt addresses a joint session of Congress to demand a formal declaration of war. [BEAT] The ensuing address immortalizes December seventh as a date which will live in infamy. [PAUSE] Lawmakers overwhelmingly approve the measure, instantly transforming a divided nation into an unyielding industrial powerhouse poised for global total war.",
+            "narration": "Beneath the calm tropical surface, the rusting hull of the battleship rests in eternal watch. [PAUSE] Oil still leaks from the ruptured tanks, rising in slow, iridescent bubbles to the surface of the harbor. [BEAT] Visitors from around the world gather on the white memorial platform to pay silent tribute. [PAUSE] The quiet dignity of the site stands in stark contrast to the violent chaos of that Sunday morning.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Franklin D. Roosevelt delivering the Infamy speech before Congress in 1941, historic black and white photograph, dramatic lighting, film grain --ar 16:9",
-            "wikimedia_query": "Franklin D. Roosevelt Infamy speech 1941",
+            "visual_prompt": "USS Arizona Memorial aerial view, peaceful turquoise water, Oahu, Hawaii, documentary photography --ar 16:9",
+            "wikimedia_query": "USS Arizona Memorial aerial view",
             "transition": "cross_dissolve",
-            "music_mood": "dramatic",
-            "subtitle_text": "December eighth arrives with grim resolve across a stunned United States. President Franklin D. Roosevelt addresses a joint session of Congress to demand a formal declaration of war. The ensuing address immortalizes December seventh as a date which will live in infamy. Lawmakers overwhelmingly approve the measure, instantly transforming a divided nation into an unyielding industrial powerhouse poised for global total war."
+            "music_mood": "somber",
+            "subtitle_text": "Beneath the calm tropical surface, the rusting hull of the battleship rests in eternal watch. Oil still leaks from the ruptured tanks, rising in slow, iridescent bubbles to the surface of the harbor. Visitors from around the world gather on the white memorial platform to pay silent tribute. The quiet dignity of the site stands in stark contrast to the violent chaos of that Sunday morning."
           },
           {
             "segment_id": 16,
             "start_time": 360.0,
             "end_time": 384.0,
-            "narration": "While Washington mobilizes its vast legislative and economic might, the Imperial Japanese Navy consolidates its sweeping theater initiatives. [PAUSE] Admiral Isoroku Yamamoto oversees a masterclass in carrier-based naval aviation strategy that stuns western observers. [BEAT] Yet, historians note a critical strategic failure in the assault. [PAUSE] The striking force completely ignores critical fuel oil tanks and repair facilities surrounding the Naval Station Pearl Harbor.",
+            "narration": "The legacy of the attack on Pearl Harbor stretches far beyond the Hawaiian islands. [PAUSE] It fundamentally transforms global warfare and permanently alters America's role on the international stage. [BEAT] The Imperial Japanese Navy's surprise strike achieves a tactical victory at a devastating strategic cost. [PAUSE] Industrial might and national resolve quickly replace the initial shock and unpreparedness across the United States.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Admiral Isoroku Yamamoto official portrait in Imperial Japanese Navy uniform, historic photograph, sepia tone --ar 16:9",
-            "wikimedia_query": "Isoroku Yamamoto portrait",
+            "visual_prompt": "World War II United States war production poster, historical archives, industrial mobilization --ar 16:9",
+            "wikimedia_query": "World War II home front war production United States",
             "transition": "cut",
-            "music_mood": "tense",
-            "subtitle_text": "While Washington mobilizes its vast legislative and economic might, the Imperial Japanese Navy consolidates its sweeping theater initiatives. Admiral Isoroku Yamamoto oversees a masterclass in carrier-based naval aviation strategy that stuns western observers. Yet, historians note a critical strategic failure in the assault. The striking force completely ignores critical fuel oil tanks and repair facilities surrounding the Naval Station Pearl Harbor."
+            "music_mood": "dramatic",
+            "subtitle_text": "The legacy of the attack on Pearl Harbor stretches far beyond the Hawaiian islands. It fundamentally transforms global warfare and permanently alters America's role on the international stage. The Imperial Japanese Navy's surprise strike achieves a tactical victory at a devastating strategic cost. Industrial might and national resolve quickly replace the initial shock and unpreparedness across the United States."
           },
           {
             "segment_id": 17,
             "start_time": 384.0,
             "end_time": 408.0,
-            "narration": "Those vital fuel farms and dry docks remain entirely untouched by enemy ordnance. [PAUSE] This oversight allows the United States Pacific Fleet to maintain its operational capabilities in the central Pacific theater. [BEAT] Submarine bases and heavy logistical hubs survive the carnage virtually unscathed. [PAUSE] American engineers quickly leverage these surviving installations to refit damaged warships far sooner than Tokyo's military planners ever anticipated.",
-            "visual_type": "map",
-            "visual_prompt": "Strategic map of Pearl Harbor naval base showing surviving fuel tanks and repair facilities, historical blueprint style --ar 16:9",
-            "wikimedia_query": "Naval Station Pearl Harbor map 1941",
-            "transition": "map_route",
-            "music_mood": "somber",
-            "subtitle_text": "Those vital fuel farms and dry docks remain entirely untouched by enemy ordnance. This oversight allows the United States Pacific Fleet to maintain its operational capabilities in the central Pacific theater. Submarine bases and heavy logistical hubs survive the carnage virtually unscathed. American engineers quickly leverage these surviving installations to refit damaged warships far sooner than Tokyo's military planners ever anticipated."
+            "narration": "Historical archives preserve the meticulous planning behind the carrier task force's secret voyage. [PAUSE] Imperial Japanese Navy documents reveal the operational scope of the near-simultaneous Eastern Hemisphere assaults. [BEAT] Military historians continue to study the intelligence failures that left the Pacific Fleet vulnerable at anchor. [PAUSE] Every preserved photograph and telegram tells the harrowing story of that fateful December morning in nineteen forty-one.",
+            "visual_type": "text_quote",
+            "visual_prompt": "Historical World War II document or telegram, vintage paper texture, archive lighting --ar 16:9",
+            "wikimedia_query": "Attack on Pearl Harbor historical documents telegram",
+            "transition": "cross_dissolve",
+            "music_mood": "mysterious",
+            "subtitle_text": "Historical archives preserve the meticulous planning behind the carrier task force's secret voyage. Imperial Japanese Navy documents reveal the operational scope of the near-simultaneous Eastern Hemisphere assaults. Military historians continue to study the intelligence failures that left the Pacific Fleet vulnerable at anchor. Every preserved photograph and telegram tells the harrowing story of that fateful December morning in nineteen forty-one."
           },
           {
             "segment_id": 18,
             "start_time": 408.0,
             "end_time": 432.0,
-            "narration": "Far beyond the Hawaiian Islands, the Eastern Hemisphere experiences simultaneous imperial expansion. [PAUSE] Japanese strike packages unleash coordinated assaults on British, Dutch, and American outposts across the Pacific and Asian rimlands. [BEAT] Guam, Wake Island, and multiple sectors of the Philippines fall under relentless aerial bombardment. [PAUSE] These near-simultaneous operations expand Tokyo's perimeter across millions of square miles in a matter of days.",
+            "narration": "Veterans of the United States Army Air Forces and Marine air units share their firsthand accounts. [PAUSE] Their testimonies highlight the desperate scramble to get airborne amidst exploding hangars and strafing fire. [BEAT] Many lost friends and comrades in the sudden onslaught that caught the garrison completely off guard. [PAUSE] Their enduring memories ensure that the sacrifices made on that day are never forgotten by future generations.",
             "visual_type": "ken_burns",
-            "visual_prompt": "World War II map showing simultaneous Japanese attacks across the Pacific and Eastern Hemisphere in December 1941 --ar 16:9",
-            "wikimedia_query": "Pacific War theater map 1941",
-            "transition": "cross_dissolve",
-            "music_mood": "dramatic",
-            "subtitle_text": "Far beyond the Hawaiian Islands, the Eastern Hemisphere experiences simultaneous imperial expansion. Japanese strike packages unleash coordinated assaults on British, Dutch, and American outposts across the Pacific and Asian rimlands. Guam, Wake Island, and multiple sectors of the Philippines fall under relentless aerial bombardment. These near-simultaneous operations expand Tokyo's perimeter across millions of square miles in a matter of days."
+            "visual_prompt": "Elderly World War II veteran looking at memorial, emotional portrait, cinematic lighting --ar 16:9",
+            "wikimedia_query": "World War II veteran Pearl Harbor survivor portrait",
+            "transition": "fade",
+            "music_mood": "somber",
+            "subtitle_text": "Veterans of the United States Army Air Forces and Marine air units share their firsthand accounts. Their testimonies highlight the desperate scramble to get airborne amidst exploding hangars and strafing fire. Many lost friends and comrades in the sudden onslaught that caught the garrison completely off guard. Their enduring memories ensure that the sacrifices made on that day are never forgotten by future generations."
           },
           {
             "segment_id": 19,
             "start_time": 432.0,
             "end_time": 456.0,
-            "narration": "Back at the shattered naval base, the grim task of recovery and investigation begins in earnest. [PAUSE] Investigators sift through twisted metal and submerged ruins to determine how the defense apparatus failed so completely. [BEAT] Army and Marine air forces units count their devastating losses among wrecked pursuit planes and burning hangars. [PAUSE] Military boards interview surviving commanders to reconstruct the timeline of missed radar warnings and ambiguous messages.",
+            "narration": "Educational exhibits across the nation display salvaged artifacts and personal effects of the fallen. [PAUSE] Twisted metal and shattered flight instruments bear silent witness to the ferocity of the aerial assault. [BEAT] Students and researchers examine these physical remnants to understand the heavy price of sudden conflict. [PAUSE] The museum collections serve as a bridge connecting modern visitors to the defining moments of World War II.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Wreckage of United States Army Air Forces planes at Hickam Field following the Pearl Harbor attack, historical photograph --ar 16:9",
-            "wikimedia_query": "Hickam Field attack Pearl Harbor 1941",
-            "transition": "fade",
-            "music_mood": "somber",
-            "subtitle_text": "Back at the shattered naval base, the grim task of recovery and investigation begins in earnest. Investigators sift through twisted metal and submerged ruins to determine how the defense apparatus failed so completely. Army and Marine air forces units count their devastating losses among wrecked pursuit planes and burning hangars. Military boards interview surviving commanders to reconstruct the timeline of missed radar warnings and ambiguous messages."
+            "visual_prompt": "Pearl Harbor National Memorial museum exhibit, artifacts behind glass, historical display --ar 16:9",
+            "wikimedia_query": "Pearl Harbor National Memorial museum artifacts",
+            "transition": "cross_dissolve",
+            "music_mood": "peaceful",
+            "subtitle_text": "Educational exhibits across the nation display salvaged artifacts and personal effects of the fallen. Twisted metal and shattered flight instruments bear silent witness to the ferocity of the aerial assault. Students and researchers examine these physical remnants to understand the heavy price of sudden conflict. The museum collections serve as a bridge connecting modern visitors to the defining moments of World War II."
           },
           {
             "segment_id": 20,
             "start_time": 456.0,
             "end_time": 480.0,
-            "narration": "The events of December seventh permanently alter the geopolitical landscape of the twentieth century. [PAUSE] Isolationism instantly vanishes from American political discourse as the nation commits entirely to total mobilization. [BEAT] The sleeping giant awakens to forge a multi-front coalition spanning continents and oceans. [PAUSE] Pearl Harbor transforms from a quiet naval outpost into an everlasting symbol of resilience amidst unexpected catastrophe.",
+            "narration": "As the sun sets over Oahu, the tranquil waters mirror a sky that once burned with war. [PAUSE] The attack on Pearl Harbor remains a pivotal turning point in modern military history and geopolitics. [BEAT] Nations rose to meet an unprecedented global challenge from the ashes of devastation and surprise. [PAUSE] We remember the events of nineteen forty-one to honor the fallen and guard the fragile peace of the world.",
             "visual_type": "title_card",
-            "visual_prompt": "Cinematic title card displaying Remember Pearl Harbor over a dramatic archival sky backdrop, high contrast --ar 16:9",
-            "wikimedia_query": "USS Arizona Memorial Pearl Harbor overview",
-            "transition": "cross_dissolve",
+            "visual_prompt": "Sunset over Pearl Harbor, calm water, dramatic orange and purple sky, peaceful landscape --ar 16:9",
+            "wikimedia_query": "Pearl Harbor sunset Oahu Hawaii landscape",
+            "transition": "fade",
             "music_mood": "triumphant",
-            "subtitle_text": "The events of December seventh permanently alter the geopolitical landscape of the twentieth century. Isolationism instantly vanishes from American political discourse as the nation commits entirely to total mobilization. The sleeping giant awakens to forge a multi-front coalition spanning continents and oceans. Pearl Harbor transforms from a quiet naval outpost into an everlasting symbol of resilience amidst unexpected catastrophe."
+            "subtitle_text": "As the sun sets over Oahu, the tranquil waters mirror a sky that once burned with war. The attack on Pearl Harbor remains a pivotal turning point in modern military history and geopolitics. Nations rose to meet an unprecedented global challenge from the ashes of devastation and surprise. We remember the events of nineteen forty-one to honor the fallen and guard the fragile peace of the world."
           },
           {
             "segment_id": 21,
             "start_time": 480.0,
             "end_time": 504.0,
-            "narration": "In the wake of the devastating raid, naval engineers and salvage crews race against time to rescue trapped sailors. [PAUSE] Teams cut through submerged hulls within the harbor while medical personnel establish emergency triage centers along the battered shoreline. [BEAT] The harrowing rescue efforts highlight both the immediate tragedy and the enduring resilience of the naval personnel stationed at Pearl Harbor.",
+            "narration": "Historians continue to examine the profound implications of the December 7 strike on the United States Pacific Fleet. [PAUSE] Decades after the Imperial Japanese Navy launched its surprise operation at Pearl Harbor, Hawaii, researchers analyze the strategic maneuvers that reshaped global conflict. [BEAT] Archival documents provide vital insights into the military doctrine governing the Eastern Hemisphere campaigns of World War II.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Salvage operations at Pearl Harbor naval base with overturned battleships and rescue boats, historical photography, dramatic lighting --ar 16:9",
-            "wikimedia_query": "Pearl Harbor salvage operations 1941",
+            "visual_prompt": "Historical researchers examining World War II archives, documents, maps, cinematic lighting, historical documentary style --ar 16:9",
+            "wikimedia_query": "World War II archives research documents",
             "transition": "cross_dissolve",
             "music_mood": "somber",
-            "subtitle_text": "In the wake of the devastating raid, naval engineers and salvage crews race against time to rescue trapped sailors. Teams cut through submerged hulls within the harbor while medical personnel establish emergency triage centers along the battered shoreline. The harrowing rescue efforts highlight both the immediate tragedy and the enduring resilience of the naval personnel stationed at Pearl Harbor."
+            "subtitle_text": "Historians continue to examine the profound implications of the December 7 strike on the United States Pacific Fleet. Decades after the Imperial Japanese Navy launched its surprise operation at Pearl Harbor, Hawaii, researchers analyze the strategic maneuvers that reshaped global conflict. Archival documents provide vital insights into the military doctrine governing the Eastern Hemisphere campaigns of World War II."
           },
           {
             "segment_id": 22,
             "start_time": 504.0,
             "end_time": 528.0,
-            "narration": "President Franklin D. Roosevelt signs the official declaration of war following the unprecedented aggression by the Empire of Japan. [PAUSE] The legislative branch unites instantly behind the Commander-in-Chief as the entire nation pivots toward a wartime footing. [BEAT] Factories across the American mainland transition from commercial manufacturing to mass military production to supply the Pacific Fleet.",
+            "narration": "The defenders stationed across Naval Station Pearl Harbor faced an unprecedented crisis in the morning hours of 1941. [PAUSE] United States Army Air Forces and Marine air units confronted overwhelming odds as enemy aircraft descended upon the island installations. [BEAT] Every available record from that fateful day underscores the sheer scale of the tactical surprise achieved by the attackers.",
             "visual_type": "ken_burns",
-            "visual_prompt": "Franklin D. Roosevelt signing the declaration of war at his desk, historical black and white photograph, solemn atmosphere --ar 16:9",
-            "wikimedia_query": "Franklin D. Roosevelt signing declaration of war",
+            "visual_prompt": "Naval Station Pearl Harbor historical view 1941, smoke rising, damaged installations, archival photography --ar 16:9",
+            "wikimedia_query": "Naval Station Pearl Harbor 1941",
             "transition": "cut",
-            "music_mood": "dramatic",
-            "subtitle_text": "President Franklin D. Roosevelt signs the official declaration of war following the unprecedented aggression by the Empire of Japan. The legislative branch unites instantly behind the Commander-in-Chief as the entire nation pivots toward a wartime footing. Factories across the American mainland transition from commercial manufacturing to mass military production to supply the Pacific Fleet."
+            "music_mood": "tense",
+            "subtitle_text": "The defenders stationed across Naval Station Pearl Harbor faced an unprecedented crisis in the morning hours of 1941. United States Army Air Forces and Marine air units confronted overwhelming odds as enemy aircraft descended upon the island installations. Every available record from that fateful day underscores the sheer scale of the tactical surprise achieved by the attackers."
           },
           {
             "segment_id": 23,
             "start_time": 528.0,
             "end_time": 552.0,
-            "narration": "Across the vast expanses of the Pacific Ocean, the United States Pacific Fleet reorganizes its command structure and operational strategy. [PAUSE] Naval planners begin the arduous process of repairing damaged capital ships and constructing new escort carriers. [BEAT] Admiral Isoroku Yamamoto and the Imperial Japanese Navy realize that the window for decisive oceanic dominance is rapidly narrowing.",
+            "narration": "Beyond the immediate destruction in Hawaii, the events triggered immediate shifts across global theaters. [PAUSE] The near-simultaneous operations conducted by Japanese forces in the Eastern Hemisphere on December 8 expanded the war into a truly worldwide conflagration. [BEAT] Nations that had previously remained apart from the hostilities suddenly found themselves drawn directly into the expanding vortex of World War II.",
             "visual_type": "map",
-            "visual_prompt": "Strategic map of the Pacific Ocean showing naval routes and fleet movements during World War II, vintage cartography style --ar 16:9",
-            "wikimedia_query": "Pacific Theater World War II map",
+            "visual_prompt": "Historical military campaign map of the Pacific and Eastern Hemisphere during World War II, tactical lines, arrows --ar 16:9",
+            "wikimedia_query": "World War II Pacific theater map",
             "transition": "map_route",
-            "music_mood": "tense",
-            "subtitle_text": "Across the vast expanses of the Pacific Ocean, the United States Pacific Fleet reorganizes its command structure and operational strategy. Naval planners begin the arduous process of repairing damaged capital ships and constructing new escort carriers. Admiral Isoroku Yamamoto and the Imperial Japanese Navy realize that the window for decisive oceanic dominance is rapidly narrowing."
+            "music_mood": "dramatic",
+            "subtitle_text": "Beyond the immediate destruction in Hawaii, the events triggered immediate shifts across global theaters. The near-simultaneous operations conducted by Japanese forces in the Eastern Hemisphere on December 8 expanded the war into a truly worldwide conflagration. Nations that had previously remained apart from the hostilities suddenly found themselves drawn directly into the expanding vortex of World War II."
           },
           {
             "segment_id": 24,
             "start_time": 552.0,
             "end_time": 576.0,
-            "narration": "The United States Army Air Forces and Marine aviation units rebuild their decimated squadrons with advanced aircraft designs. [PAUSE] Tactical doctrines evolve rapidly to counter the long-range naval aviation tactics demonstrated by the Japanese strike packages. [BEAT] Airfields throughout the Hawaiian Islands transform into heavily fortified bastions guarding against future aerial incursions.",
+            "narration": "Military academies across the world still study the attack on Pearl Harbor as a masterclass in naval aviation strategy. [PAUSE] The decisive blow dealt to the United States Pacific Fleet fundamentally invalidated pre-war doctrines regarding battleship supremacy. [BEAT] Aircraft carriers emerged from the smoke of Hawaii as the undisputed new masters of naval warfare.",
             "visual_type": "ken_burns",
-            "visual_prompt": "United States Army Air Forces aircraft lined up on a reinforced airfield in Hawaii, historical aviation photography --ar 16:9",
-            "wikimedia_query": "US Army Air Forces World War II aircraft",
+            "visual_prompt": "US aircraft carrier at sea, historical World War II naval photography, dramatic sky, cinematic composition --ar 16:9",
+            "wikimedia_query": "US Navy aircraft carrier World War II",
             "transition": "cross_dissolve",
-            "music_mood": "triumphant",
-            "subtitle_text": "The United States Army Air Forces and Marine aviation units rebuild their decimated squadrons with advanced aircraft designs. Tactical doctrines evolve rapidly to counter the long-range naval aviation tactics demonstrated by the Japanese strike packages. Airfields throughout the Hawaiian Islands transform into heavily fortified bastions guarding against future aerial incursions."
+            "music_mood": "somber",
+            "subtitle_text": "Military academies across the world still study the attack on Pearl Harbor as a masterclass in naval aviation strategy. The decisive blow dealt to the United States Pacific Fleet fundamentally invalidated pre-war doctrines regarding battleship supremacy. Aircraft carriers emerged from the smoke of Hawaii as the undisputed new masters of naval warfare."
           },
           {
             "segment_id": 25,
             "start_time": 576.0,
             "end_time": 600.0,
-            "narration": "Decade after decade, the historical legacy of the attack on Pearl Harbor endures as a defining moment of the twentieth century. [PAUSE] Naval Station Pearl Harbor remains an active monument honoring the service members who lost their lives on that fateful morning. [BEAT] The lessons learned from the surprise assault continue to shape modern military readiness and global strategic defense doctrines today.",
+            "narration": "Today, the memorials at Pearl Harbor stand as solemn guardians of history for millions of annual visitors. [PAUSE] The sunken hulls and preserved artifacts of the United States Pacific Fleet remind every generation of the high cost of unpreparedness. [BEAT] The legacy of December 1941 endures, permanently etched into the collective memory of modern international history.",
             "visual_type": "ken_burns",
-            "visual_prompt": "USS Arizona Memorial at Pearl Harbor spanning the sunken battleship, serene blue water, historical memorial photography --ar 16:9",
+            "visual_prompt": "USS Arizona Memorial at Pearl Harbor, aerial view, calm reflective blue water, historical monument --ar 16:9",
             "wikimedia_query": "USS Arizona Memorial Pearl Harbor",
             "transition": "fade",
             "music_mood": "peaceful",
-            "subtitle_text": "Decade after decade, the historical legacy of the attack on Pearl Harbor endures as a defining moment of the twentieth century. Naval Station Pearl Harbor remains an active monument honoring the service members who lost their lives on that fateful morning. The lessons learned from the surprise assault continue to shape modern military readiness and global strategic defense doctrines today."
+            "subtitle_text": "Today, the memorials at Pearl Harbor stand as solemn guardians of history for millions of annual visitors. The sunken hulls and preserved artifacts of the United States Pacific Fleet remind every generation of the high cost of unpreparedness. The legacy of December 1941 endures, permanently etched into the collective memory of modern international history."
           }
         ],
         "tags": [
           "Pearl Harbor",
           "World War II",
-          "December 7 1941",
           "Imperial Japanese Navy",
-          "US Pacific Fleet",
-          "Franklin D Roosevelt",
-          "Isoroku Yamamoto",
-          "Naval History",
-          "US Army Air Forces",
-          "Pacific War"
+          "United States Pacific Fleet",
+          "December 7 1941",
+          "Hawaii history",
+          "military history",
+          "USS Arizona",
+          "naval warfare"
         ],
         "sources": [
-          "Gemini deep research",
           "Wikipedia: Attack on Pearl Harbor",
+          "Wikipedia: World War II",
           "Wikipedia: Imperial Japanese Navy",
-          "Wikipedia: United States Pacific Fleet"
+          "Wikipedia: United_States_Pacific_Fleet"
         ]
       },
       "assets": null,
@@ -485,9 +456,9 @@
     }
   ],
   "topic_registry": [
+    "156dce4eb63135b3",
     "d582af9aed21735c",
-    "b28991b3eb068b79",
-    "156dce4eb63135b3"
+    "b28991b3eb068b79"
   ],
   "last_topic_check": null,
   "quota_used_today": 0,
