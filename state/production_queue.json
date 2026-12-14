@@ -6,9 +6,9 @@
       "title": "World War II: Attack on Pearl Harbor: The Imperial Japanese Navy carries out a surprise attack on the United States Pacific Fleet and its defending Army and Marine air forces at Pearl Harbor, Hawaii",
       "description": "",
       "tags": [],
-      "state": "generating_assets",
+      "state": "scripting",
       "created_at": "2026-12-07T07:12:20.881136+00:00",
-      "updated_at": "2026-12-14T13:46:45.907989+00:00",
+      "updated_at": "2026-12-14T17:31:15.492791+00:00",
       "scheduled_publish_at": null,
       "youtube_video_id": null,
       "research_package": {
@@ -32,17 +32,17 @@
         "entities": [
           {
             "label": "Imperial Japanese Navy",
-            "description": "The navy of the Empire of Japan, responsible for planning and executing the Pearl Harbor attack.",
+            "description": "The naval warfare branch of the Empire of Japan that executed the surprise attack.",
             "type": "Organization"
           },
           {
             "label": "United States Pacific Fleet",
-            "description": "A fleet of the United States Navy targeted during the attack.",
+            "description": "The fleet of the United States Navy targeted during the attack at Pearl Harbor.",
             "type": "Organization"
           },
           {
             "label": "Pearl Harbor",
-            "description": "A U.S. naval base near Honolulu, Hawaii.",
+            "description": "A U.S. naval base near Honolulu, Hawaii, targeted in the surprise attack.",
             "type": "Location"
           },
           {
@@ -52,7 +52,7 @@
           },
           {
             "label": "Franklin D. Roosevelt",
-            "description": "The 32nd President of the United States who declared war on Japan following the attack.",
+            "description": "President of the United States during the attack who declared war on Japan the following day.",
             "type": "Person"
           }
         ],
@@ -64,20 +64,19 @@
         "timeline": [
           {
             "date": "December 7, 1941",
-            "event": "The Imperial Japanese Navy launches a surprise military strike against the U.S. naval base at Pearl Harbor, Hawaii."
+            "event": "The Imperial Japanese Navy carries out a surprise military strike on the U.S. naval base at Pearl Harbor, Hawaii."
           },
           {
             "date": "December 8, 1941",
-            "event": "The United States Congress formally declares war on the Empire of Japan, officially entering World War II."
+            "event": "The United States formally declares war on the Empire of Japan, officially entering World War II."
           }
         ],
         "key_facts": [
-          "The attack was a surprise preemptive strike intended to prevent the U.S. Pacific Fleet from interfering with military actions the Empire of Japan planned in Southeast Asia.",
-          "The strike involved 408 Japanese aircraft launched from six aircraft carriers, hitting targets in two waves.",
+          "The attack was a surprise preemptive strike intended to prevent the U.S. Pacific Fleet from interfering with military actions the Empire of Japan was planning in Southeast Asia.",
+          "The strike involved 353 Japanese aircraft launched from six aircraft carriers.",
           "All eight U.S. Navy battleships were damaged, with four sunk.",
-          "Over 2,400 Americans were killed and nearly 1,200 were wounded during the attack.",
-          "Despite the heavy damage, the U.S. aircraft carriers were not at the base during the attack and escaped unharmed, allowing the Pacific Fleet to remain operational.",
-          "The event led directly to the United States' formal entry into World War II in both the Pacific and European theaters."
+          "Over 2,400 Americans were killed and more than 1,000 others were wounded.",
+          "The event galvanized the American public and unified the country to enter World War II, shifting the nation away from isolationism."
         ]
       },
       "script": {
@@ -486,9 +485,9 @@
     }
   ],
   "topic_registry": [
-    "d582af9aed21735c",
     "b28991b3eb068b79",
-    "156dce4eb63135b3"
+    "156dce4eb63135b3",
+    "d582af9aed21735c"
   ],
   "last_topic_check": null,
   "quota_used_today": 0,
